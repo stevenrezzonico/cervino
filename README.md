@@ -33,7 +33,7 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Super+Space | Launcher (fuzzel) |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
-| Super+L | Lock (swaylock) |
+| Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
 | Alt+Tab, Alt+Shift+Tab | Window switcher |
 | Print | Screenshot of the screen to `~/Pictures` |
 | Shift+Print | Screenshot of a region to `~/Pictures` |
@@ -78,20 +78,19 @@ without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Output of `sh vm/accept.sh`, wh
 
 ```
 == idle memory (free -m, 'used'; target about 143 MB, acceptable 120-175)
-175 MB used of 1972 MB
+163 MB used of 1972 MB
 
 == resident processes, kernel threads excluded (target about 24)
-33
-acpid bluetoothd crond dbus-daemonx2 dbus-run-sessio gettyx6 init iwd labwc loggerx2 login ntpd
-pipewire pipewire-pulse seatd sh sshd sshd-sessionx2 swaybg swayidle syslogd udevd udhcpc
-wireplumber yambar
+27
+acpid bluetoothd crond dbus-daemonx2 dbus-run-sessio gettyx2 init iwd labwc login ntpd pipewire
+pipewire-pulse seatd sh sshd sshd-sessionx2 swaybg swayidle syslogd udevd udhcpc wireplumber yambar
 
 == ten largest processes by PSS
-  131.1 MB  labwc
-   37.4 MB  wireplumber
-    8.1 MB  yambar
-    3.5 MB  pipewire
-    2.5 MB  swaybg
+  127.9 MB  labwc
+   37.5 MB  wireplumber
+    8.2 MB  yambar
+    3.4 MB  pipewire
+    2.6 MB  swaybg
     2.3 MB  sshd-session
     2.0 MB  sshd
     2.0 MB  sshd-session
@@ -109,12 +108,12 @@ none present
 
 How to read it:
 
-- **Memory.** labwc's 131 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
+- **Memory.** labwc's 128 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
   With `WLR_RENDERER=pixman` in the same VM labwc used 32.5 MB and the total was 129 MB.
   A laptop GPU will give a third figure; measure it there.
-- **Processes.** 33 counted. Four belong to the measurement (`sshd`, two `sshd-session`, `sh`),
-  which leaves 29 against a target of about 24. The rest of the gap: `crond`, two `logger`
-  (seatd and iwd pipe their logs through one each), and the five idle gettys on tty2 to tty6.
+- **Processes.** 27 counted. Three belong to the measurement (two `sshd-session`, `sh`), which
+  leaves 24. Before the owner's cuts it was 29: `install.sh` now drops the gettys on tty3 to tty6
+  and the two `logger` processes of seatd and iwd. `crond` and `sshd` are still there.
 - **Disk.** Under the 1.1 GB floor because no firmware, microcode or VA-API driver is installed yet.
 - `bin/verify.sh` in the VM: 14 checks pass. Brightness and VA-API fail (no such hardware),
   Wi-Fi fails unless the simulated radios are loaded.
@@ -146,8 +145,9 @@ After `install.sh` on a fresh `sys` install. "Design" names the part of the desi
 
 ### Manual checklist (needs a person at a real laptop)
 
-- [ ] Press Super+L and touch nothing: the desktop must be hidden at once. (In the VM it
-      stayed visible until the next key press; see Open risks in DECISIONS.md.)
+- [ ] Press Super+L and touch nothing: after a one-second blink the lock screen hides the desktop.
+- [ ] Run `swaylock` from a terminal and touch nothing: is the desktop hidden at once? (In the VM
+      it stayed readable until the next key press; see Open risks in DECISIONS.md.)
 - [ ] Wrong password stays locked; right password unlocks. Keep a second tty logged in as the way out.
 - [ ] Close the lid on battery: suspends, and resume shows the lock screen, not the desktop.
 - [ ] Volume, mute, microphone-mute and brightness keys work, and the bar follows.

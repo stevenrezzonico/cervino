@@ -24,7 +24,7 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
 
 | Design | Built | Reason |
 |---|---|---|
-| Never install `pulseaudio` | `pulseaudio-utils` and `libpulse` are installed | `pipewire-pulse` depends on them. They are the `pactl` client and the client library, not the daemon; package `pulseaudio` itself is absent. `pipewire-pulse` also *provides* the name `pulseaudio`, so the checks compare exact installed package names. **Owner should confirm this is acceptable.** |
+| Never install `pulseaudio` | `pulseaudio-utils` and `libpulse` are installed | `pipewire-pulse` depends on them. They are the `pactl` client and the client library, not the daemon; package `pulseaudio` itself is absent. `pipewire-pulse` also *provides* the name `pulseaudio`, so the checks compare exact installed package names. Accepted by the owner on 3 December 2026. |
 | `swaylock`: choose PAM or shadow build | `swaylock-shadow` | It is setgid `shadow` (not setuid root) and needs no PAM stack. The PAM build would pull in `linux-pam`. |
 | `linux-lts` | Not installed by `install.sh`; it warns if missing | Installing a kernel rewrites the bootloader configuration, which the ground rules forbid. The standard ISO installs `linux-lts` anyway. |
 | `sof-firmware` in the audio layer | Kept there, installed everywhere | As designed, although it is hardware-specific (Intel). Candidate to move to a hardware list. |
@@ -43,6 +43,8 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
 | Screenshots | Saved as `~/Pictures/<timestamp>.png` | grim's default is the compositor's working directory. |
 | autostart only | Also `~/.config/labwc/shutdown` | Without it, logging out left `wireplumber` and `battery-watch` running, and each login added a copy. |
 | `/etc/network/interfaces` must not manage Wi-Fi | `install.sh` removes `wl*` stanzas and disables `wpa_supplicant` | A laptop installed over Wi-Fi by `setup-alpine` has both. The passphrase must be entered again with `iwctl`. |
+| Super+L starts the locker | Super+L runs `swaylock -f`, then `wlopm --off`, `sleep 1`, `wlopm --on` | See Open risks. The off and on forces a repaint so the lock screen replaces the stale frame. |
+| Process budget about 24 | `install.sh` comments out the gettys on tty3 to tty6 and sets `error_logger=""` for seatd and iwd | Owner chose these two cuts on 3 December 2026. seatd and iwd no longer log to syslog. `crond` and `sshd` stay enabled: the owner did not select them. |
 | Groups: seat, video, audio, wheel, plus iwd and BlueZ | plus `netdev` | iwd's D-Bus policy allows `wheel` and `netdev`. BlueZ's policy allows every local user. |
 
 ## Open risks
@@ -54,8 +56,13 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
   it is not known whether real hardware reproduces this. It must be checked on the laptop (first item of
   the manual checklist in the README).
   The idle and suspend path is not affected: `pkill -USR1 -x swayidle` locks, turns the screen off, and
-  the lock screen is shown when a key turns it back on (tested in the VM). Binding Super+L to that same
-  command would close the gap at no cost; not done, pending the owner's decision.
+  the lock screen is shown when a key turns it back on (tested in the VM). The owner asked for
+  Super+L to use that path. It did not work from a real key press: releasing the keys counts as activity,
+  swayidle turns the screen back on, and the stale frame returns. Super+L therefore locks and then
+  switches the output off, waits one second and switches it on, which forces a repaint. Without the
+  one-second gap the result was a race (covered in one run, not in another); with it, six of six key
+  presses in the VM ended with the desktop hidden. Running `swaylock` by hand from a terminal is still
+  exposed. If a real laptop does not show the stale frame, the binding can go back to plain `swaylock -f`.
 - **Not tested at all:** Bluetooth devices, real suspend and resume, lid, brightness keys, touchpad
   settings, VA-API, Firefox screen sharing, the battery watcher on a real battery (`test.sh` covers its
   logic with a fake one).

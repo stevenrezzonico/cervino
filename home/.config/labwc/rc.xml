@@ -22,7 +22,12 @@
     <keybind key="W-space"><action name="Execute" command="fuzzel" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
-    <keybind key="W-l"><action name="Execute" command="swaylock -f" /></keybind>
+    <!-- Lock, then switch the output off and on to force a repaint. In the test VM the
+         old frame stayed readable after swaylock started; see docs/DECISIONS.md.
+         swaylock -f returns once the session is locked. -->
+    <keybind key="W-l">
+      <action name="Execute" command="sh -c 'swaylock -f &amp;&amp; wlopm --off \* &amp;&amp; sleep 1 &amp;&amp; wlopm --on \*'" />
+    </keybind>
     <keybind key="A-Tab"><action name="NextWindow" /></keybind>
     <keybind key="A-S-Tab"><action name="PreviousWindow" /></keybind>
 

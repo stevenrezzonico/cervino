@@ -132,6 +132,21 @@ if rc-update show | awk '{print $1}' | grep -qx wpa_supplicant; then
 	run rc-update -a del wpa_supplicant
 fi
 
+# Fewer resident processes (owner's decision, 3 December 2026):
+# seatd and iwd each pipe their log through a logger process of their own.
+for svc in seatd iwd; do
+	conf=/etc/conf.d/$svc
+	[ -f "$conf" ] || continue
+	{ grep -v '^error_logger=' "$conf"; echo 'error_logger=""'; } >"$tmp"
+	place "$conf" "$(stat -c %a "$conf")"
+done
+# Keep the gettys on tty1 (the session) and tty2 (the way out of a broken session).
+sed 's/^tty[3-6]::respawn:/#&/' /etc/inittab >"$tmp"
+if ! cmp -s "$tmp" /etc/inittab; then
+	place /etc/inittab "$(stat -c %a /etc/inittab)"
+	run kill -HUP 1 # init reads inittab again
+fi
+
 # --- groups -----------------------------------------------------------------
 say "groups"
 for g in $user_groups; do
