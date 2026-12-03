@@ -1,7 +1,7 @@
 #!/bin/sh
 # Test VM for AlpineBased. Runs inside WSL2 Ubuntu (needs /dev/kvm, qemu-system-x86, python3).
 #
-#   sh vm/vm.sh create      download-free: installs Alpine from vm/*.iso into a read-only base image
+#   sh vm/vm.sh create      fetch and verify the ISO if missing, install Alpine into a read-only base image
 #   sh vm/vm.sh reset       throw away the work image; next run starts from the fresh install
 #   sh vm/vm.sh run [gui]   boot the work image in the foreground (gui: window with virtio-gpu)
 #   sh vm/vm.sh ssh [cmd]   root shell or command in the running VM
@@ -17,6 +17,8 @@ base=$VM_DIR/base.qcow2
 work=$VM_DIR/work.qcow2
 key=$VM_DIR/key
 port=2222
+iso_version=3.24.4
+iso_sha256=157d353f8e54252cad2d9812a0d56bb7fa2231fc154a110e1d180d7480ef8b4f
 
 reset() {
 	[ -f "$base" ] || { echo "no base image: run 'create' first" >&2; exit 1; }
@@ -26,7 +28,10 @@ reset() {
 
 case ${1:-} in
 create)
-	iso=$(ls "$here"/alpine-virt-*-x86_64.iso | tail -n 1)
+	iso=$here/alpine-virt-$iso_version-x86_64.iso
+	[ -f "$iso" ] || wget -O "$iso" \
+		"https://dl-cdn.alpinelinux.org/alpine/v${iso_version%.*}/releases/x86_64/${iso##*/}"
+	echo "$iso_sha256  $iso" | sha256sum -c -
 	mkdir -p "$VM_DIR"
 	[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C alpinebased-vm -f "$key"
 	rm -f "$base"
@@ -57,7 +62,7 @@ ssh)
 		-o LogLevel=ERROR root@127.0.0.1 "$@"
 	;;
 stop)
-	exec "$0" ssh poweroff
+	exec sh "$0" ssh poweroff
 	;;
 *)
 	sed -n '2,9p' "$0" >&2
