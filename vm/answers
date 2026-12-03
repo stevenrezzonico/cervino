@@ -1,0 +1,29 @@
+# setup-alpine answer file for the test VM: a plain "sys" install.
+# Nothing here belongs to install.sh. User, keymap and time zone are VM placeholders.
+# @SSHKEY@ is replaced with the VM-only public key by install.py.
+
+KEYMAPOPTS="us us"
+HOSTNAMEOPTS=alpinebased
+DEVDOPTS=mdev
+
+INTERFACESOPTS="auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+"
+
+TIMEZONEOPTS=UTC
+PROXYOPTS=none
+APKREPOSOPTS="-c -1"
+
+USEROPTS="-a -u -g audio,input,video,netdev tester"
+USERSSHKEY="@SSHKEY@"
+
+SSHDOPTS=openssh
+ROOTSSHKEY="@SSHKEY@"
+
+NTPOPTS=busybox
+DISKOPTS="-m sys /dev/vda"
+LBUOPTS=none
+APKCACHEOPTS=none

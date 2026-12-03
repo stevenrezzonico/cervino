@@ -1,0 +1,66 @@
+#!/bin/sh
+# Test VM for AlpineBased. Runs inside WSL2 Ubuntu (needs /dev/kvm, qemu-system-x86, python3).
+#
+#   sh vm/vm.sh create      download-free: installs Alpine from vm/*.iso into a read-only base image
+#   sh vm/vm.sh reset       throw away the work image; next run starts from the fresh install
+#   sh vm/vm.sh run [gui]   boot the work image in the foreground (gui: window with virtio-gpu)
+#   sh vm/vm.sh ssh [cmd]   root shell or command in the running VM
+#   sh vm/vm.sh stop        power the VM off
+#
+# State lives in $VM_DIR on the Linux filesystem, not under /mnt/c: qcow2 locking and
+# SSH key permissions both fail on the Windows drive.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+VM_DIR=${VM_DIR:-$HOME/alpinebased-vm}
+base=$VM_DIR/base.qcow2
+work=$VM_DIR/work.qcow2
+key=$VM_DIR/key
+port=2222
+
+reset() {
+	[ -f "$base" ] || { echo "no base image: run 'create' first" >&2; exit 1; }
+	rm -f "$work"
+	qemu-img create -q -f qcow2 -b "$base" -F qcow2 "$work"
+}
+
+case ${1:-} in
+create)
+	iso=$(ls "$here"/alpine-virt-*-x86_64.iso | tail -n 1)
+	mkdir -p "$VM_DIR"
+	[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C alpinebased-vm -f "$key"
+	rm -f "$base"
+	qemu-img create -q -f qcow2 "$base" 8G
+	python3 "$here/install.py" "$iso" "$base" "$key.pub" "$here/answers"
+	chmod a-w "$base"
+	reset
+	;;
+reset)
+	reset
+	;;
+run)
+	[ -f "$work" ] || reset
+	if [ "${2:-}" = gui ]; then
+		display="-device virtio-vga -display gtk"
+	else
+		display="-display none"
+	fi
+	# shellcheck disable=SC2086 # $display is a word list on purpose
+	exec qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 \
+		-drive "file=$work,if=virtio,format=qcow2" \
+		-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$port-:22" \
+		-serial "file:$VM_DIR/serial.log" $display
+	;;
+ssh)
+	shift
+	exec ssh -p "$port" -i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+		-o LogLevel=ERROR root@127.0.0.1 "$@"
+	;;
+stop)
+	exec "$0" ssh poweroff
+	;;
+*)
+	sed -n '2,9p' "$0" >&2
+	exit 2
+	;;
+esac
