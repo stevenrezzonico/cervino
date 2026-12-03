@@ -8,6 +8,10 @@
   </core>
 
   <theme>
+    <name>AlpineBased</name>
+    <titlebar>
+      <layout>close,iconify,max:</layout>
+    </titlebar>
     <cornerRadius>@radius@</cornerRadius>
     <dropShadows>no</dropShadows>
     <font name="@font_ui@" size="@font_ui_size@" />

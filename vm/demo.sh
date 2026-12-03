@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs inside the VM as the login user: start labwc on a headless output, open a
-# terminal, the launcher and a notification, and save a screenshot to /tmp/demo.png.
+# terminal, the launcher and a notification, and save screenshots to /tmp/demo.png
+# (with launcher) and /tmp/demo-windows.png (without).
 # Shows the palette applied without needing a seat, a GPU or a keyboard.
 set -eu
 
@@ -15,10 +16,13 @@ foot sh -c '
 	for c in 1 2 3 4 5 6 7; do printf "\033[3%smcolour%s " $c $c; done
 	printf "\033[0m\n\n  \033[90mdim text\033[0m  normal text  \033[1mbold text\033[0m\n"
 	sleep 30' &
+sleep 1
+foot --title "second window" sh -c 'echo; echo "  the window behind is inactive"; sleep 30' &
 sleep 2
 notify-send "Battery low" "15% remaining"
 notify-send -u critical "Critical" "Urgent notifications get this border"
 sleep 1
+grim /tmp/demo-windows.png
 fuzzel &
 sleep 3
 grim /tmp/demo.png
