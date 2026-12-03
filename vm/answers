@@ -24,6 +24,7 @@ SSHDOPTS=openssh
 ROOTSSHKEY="@SSHKEY@"
 
 NTPOPTS=busybox
-DISKOPTS="-m sys /dev/vda"
+# linux-lts, as on a laptop installed from the standard ISO (the virt ISO defaults to linux-virt)
+DISKOPTS="-m sys -k lts /dev/vda"
 LBUOPTS=none
 APKCACHEOPTS=none

@@ -4,6 +4,7 @@
 #   sh vm/vm.sh create      fetch and verify the ISO if missing, install Alpine into a read-only base image
 #   sh vm/vm.sh reset       throw away the work image; next run starts from the fresh install
 #   sh vm/vm.sh run [gui]   boot the work image in the foreground (gui: window with virtio-gpu)
+#   sh vm/vm.sh push        copy this repository to /srv/AlpineBased in the running VM
 #   sh vm/vm.sh ssh [cmd]   root shell or command in the running VM
 #   sh vm/vm.sh stop        power the VM off
 #
@@ -54,7 +55,13 @@ run)
 	exec qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 \
 		-drive "file=$work,if=virtio,format=qcow2" \
 		-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$port-:22" \
-		-serial "file:$VM_DIR/serial.log" $display
+		-serial "file:$VM_DIR/serial.log" \
+		-monitor "unix:$VM_DIR/monitor.sock,server=on,wait=off" $display
+	;;
+push)
+	# Copy the repository to /srv/AlpineBased in the running VM.
+	tar -C "$here/.." --exclude=.git --exclude='*.iso' -cf - . |
+		sh "$0" ssh 'rm -rf /srv/AlpineBased && mkdir /srv/AlpineBased && tar -xf - -C /srv/AlpineBased'
 	;;
 ssh)
 	shift
@@ -65,7 +72,7 @@ stop)
 	exec sh "$0" ssh poweroff
 	;;
 *)
-	sed -n '2,9p' "$0" >&2
+	sed -n '2,10p' "$0" >&2
 	exit 2
 	;;
 esac

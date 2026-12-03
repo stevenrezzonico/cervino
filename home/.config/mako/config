@@ -1,0 +1,17 @@
+# Template: edit in the repository, then run user.sh.
+# mako is started by D-Bus activation on the first notification.
+
+font=@font_ui@ @font_ui_size@
+background-color=#@surface@
+text-color=#@text@
+border-color=#@border@
+border-size=1
+border-radius=@radius@
+padding=@pad@
+margin=@pad@
+icons=0
+default-timeout=5000
+
+[urgency=critical]
+border-color=#@critical@
+default-timeout=0

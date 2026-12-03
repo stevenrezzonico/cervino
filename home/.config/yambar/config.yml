@@ -1,0 +1,65 @@
+# Template: edit in the repository, then run user.sh.
+# The whole bar lives in this one file, so Waybar could replace yambar without
+# touching anything else but the yambar line in labwc's autostart.
+#
+# Icons are Nerd Font code points, written as escapes to keep this file ASCII.
+
+icons: &icons "@font_icons@:pixelsize=15"
+
+bar:
+  location: top
+  height: 28
+  spacing: 8
+  margin: 16
+  font: "@font_ui@:size=@font_ui_size@"
+  foreground: @text@ff
+  background: @surface@ff
+
+  center:
+    - clock:
+        date-format: "%a %-d %b"
+        time-format: "%H:%M"
+        content:
+          - string: {text: "{date}", foreground: @muted@ff, right-margin: 8}
+          - string: {text: "{time}"}
+
+  right:
+    # Wi-Fi: netlink events only, no polling.
+    - network:
+        content:
+          map:
+            default: {empty: {}}
+            conditions:
+              name == "@wifi_if@" && ssid != "":
+                - string: {text: "\U000F05A9", font: *icons, right-margin: 4}
+                - string: {text: "{ssid}"}
+              name == "@wifi_if@":
+                string: {text: "\U000F05AA", font: *icons, foreground: @muted@ff}
+
+    # Volume: the content is expanded for the sink and for the source; show the sink.
+    - pipewire:
+        content:
+          map:
+            default: {empty: {}}
+            conditions:
+              type == "sink" && muted:
+                string: {text: "\U000F0581", font: *icons, foreground: @muted@ff}
+              type == "sink":
+                - string: {text: "\U000F057E", font: *icons, right-margin: 4}
+                - string: {text: "{cubic_volume}%"}
+
+    # Battery: warn at 20%, critical at 10%.
+    - battery:
+        name: @battery@
+        poll-interval: 60000
+        content:
+          - map:
+              default: {string: {text: "\U000F0079", font: *icons, right-margin: 4}}
+              conditions:
+                state == charging:
+                  string: {text: "\U000F0084", font: *icons, right-margin: 4}
+          - map:
+              default: {string: {text: "{capacity}%"}}
+              conditions:
+                capacity <= 10: {string: {text: "{capacity}%", foreground: @critical@ff}}
+                capacity <= 20: {string: {text: "{capacity}%", foreground: @warn@ff}}

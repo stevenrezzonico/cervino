@@ -1,0 +1,18 @@
+# Template: edit in the repository, then run user.sh.
+# Exactly these resident processes and nothing else. mako and the portal are
+# D-Bus activated; do not add them here.
+
+pipewire &
+wireplumber &
+pipewire-pulse &
+
+yambar &
+swaybg -c '#@bg@' &
+
+# Lock after 5 minutes, screen off 30 seconds later, back on at activity.
+# /etc/zzz.d/suspend sends SIGUSR1, which fires both timeouts at once.
+swayidle -w \
+	timeout 300 'swaylock -f' \
+	timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' &
+
+battery-watch &

@@ -1,0 +1,32 @@
+#!/bin/sh
+# Runs inside the VM as the login user: start labwc on a headless output, open a
+# terminal, the launcher and a notification, and save a screenshot to /tmp/demo.png.
+# Shows the palette applied without needing a seat, a GPU or a keyboard.
+set -eu
+
+cat >/tmp/demo-inner.sh <<'EOF'
+sleep 3
+foot sh -c '
+	printf "\n  AlpineBased palette\n\n  "
+	for c in 0 1 2 3 4 5 6 7; do printf "\033[4%sm    " $c; done
+	printf "\033[0m\n  "
+	for c in 0 1 2 3 4 5 6 7; do printf "\033[10%sm    " $c; done
+	printf "\033[0m\n\n  "
+	for c in 1 2 3 4 5 6 7; do printf "\033[3%smcolour%s " $c $c; done
+	printf "\033[0m\n\n  \033[90mdim text\033[0m  normal text  \033[1mbold text\033[0m\n"
+	sleep 30' &
+sleep 2
+notify-send "Battery low" "15% remaining"
+notify-send -u critical "Critical" "Urgent notifications get this border"
+sleep 1
+fuzzel &
+sleep 3
+grim /tmp/demo.png
+labwc --exit
+EOF
+
+XDG_RUNTIME_DIR=$(mkrundir)
+export XDG_RUNTIME_DIR
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+	dbus-run-session labwc -s 'sh /tmp/demo-inner.sh' >/tmp/demo-labwc.log 2>&1 || true
+ls -l /tmp/demo.png
