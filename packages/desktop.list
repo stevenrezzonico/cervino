@@ -1,0 +1,27 @@
+# Compositor and bar (resident)
+labwc
+yambar
+swayidle
+swaybg
+
+# On demand
+fuzzel
+foot
+mako
+grim
+slurp
+wl-clipboard
+brightnessctl
+libnotify
+lf
+wlopm
+
+# Lock: the shadow build is setgid shadow and needs no PAM stack
+swaylock-shadow
+
+# Screen sharing, D-Bus activated
+xdg-desktop-portal
+xdg-desktop-portal-wlr
+
+# Browser. No Widevine, no DRM workaround.
+firefox

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Self-checks that need no Alpine system: sh test.sh
+set -eu
+cd "$(dirname "$0")"
+fail() { echo "FAIL: $*" >&2; exit 1; }
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+
+for f in install.sh user.sh config.sh theme/*.sh bin/* vm/*.sh home/.profile system/etc/zzz.d/suspend/*; do
+	sh -n "$f" || fail "syntax: $f"
+done
+
+. theme/palette.sh
+[ "$(mix 000000 FFFFFF 50)" = 7F7F7F ] || fail "mix midpoint"
+[ "$(mix 0A84FF FF453A 0)" = 0A84FF ] || fail "mix 0%"
+[ "$(mix 0A84FF FF453A 100)" = FF453A ] || fail "mix 100%"
+
+sh theme/render.sh "$t/out"
+! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
+grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
+[ "$(find "$t/out/.local/share/themes/AlpineBased/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
+
+# battery-watch against a fake battery, with notify-send and doas stubbed.
+mkdir "$t/bat" "$t/stub"
+for c in notify-send doas; do
+	printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\n' "$c" "$t" >"$t/stub/$c"
+	chmod +x "$t/stub/$c"
+done
+watch() { # watch CAPACITY STATUS: run one check, print what it called
+	echo "$1" >"$t/bat/capacity"
+	echo "$2" >"$t/bat/status"
+	: >"$t/calls"
+	# Output to /dev/null: the watcher's "sleep 120" outlives the kill and would
+	# otherwise hold the caller's pipe open.
+	PATH="$t/stub:$PATH" sh bin/battery-watch "$t/bat" >/dev/null 2>&1 &
+	pid=$!
+	sleep 1
+	kill "$pid"
+	cat "$t/calls"
+}
+[ -z "$(watch 50 Discharging)" ] || fail "battery 50% should be silent"
+watch 15 Discharging | grep -q '^notify-send .*15%' || fail "battery 15% should warn"
+[ -z "$(watch 10 Charging)" ] || fail "charging should be silent"
+[ "$(watch 5 Discharging)" = "doas zzz" ] || fail "battery 5% should suspend"
+
+echo "all checks passed"

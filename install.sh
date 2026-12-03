@@ -1,0 +1,148 @@
+#!/bin/sh
+# Root part: packages, files under /etc and /usr/local, groups, services.
+# Idempotent: a second run changes nothing. Settings come from config.sh.
+#
+# usage: install.sh [--dry-run]     --dry-run prints what would be done and changes nothing
+#
+# It never touches partitions, the bootloader, the kernel command line or user data.
+# Every file it replaces is first copied to /var/backups/alpinebased/<timestamp>/.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+dry=
+case ${1:-} in
+--dry-run) dry=1 ;;
+'') ;;
+*) sed -n '2,8p' "$0" >&2; exit 2 ;;
+esac
+. "$here/config.sh"
+
+say() { echo "==> $*"; }
+die() { echo "install.sh: $*" >&2; exit 1; }
+run() {
+	if [ -n "$dry" ]; then echo "would run: $*"; else "$@"; fi
+}
+# list FILE...: package names, one per line, comments removed
+list() { sed 's/#.*//' "$@" | tr -s ' \t' '\n\n' | sed '/^$/d'; }
+
+[ -f /etc/alpine-release ] || die "this is not Alpine Linux"
+[ -n "$dry" ] || [ "$(id -u)" -eq 0 ] || die "run as root, or use --dry-run"
+id "$user_name" >/dev/null 2>&1 || die "user '$user_name' does not exist; set user_name in config.sh"
+
+# --- repositories: stable main and community only ---------------------------
+repos=$(grep -v '^#' /etc/apk/repositories)
+echo "$repos" | grep -q '/community$' || die "enable the community repository in /etc/apk/repositories"
+! echo "$repos" | grep -Eq '/(edge|testing)' || die "an edge or testing repository is enabled"
+apk info -e -q linux-lts || echo "warning: linux-lts is not installed; the design expects it. Not changing the kernel."
+
+# --- packages ---------------------------------------------------------------
+say "packages"
+hw=$here/packages/hw-$hardware.list
+[ -f "$hw" ] || die "no $hw; set hardware in config.sh"
+lists=$hw
+for f in "$here"/packages/*.list; do
+	case ${f##*/} in hw-* | never.list) ;; *) lists="$lists $f" ;; esac
+done
+# shellcheck disable=SC2086 # word lists on purpose, here and below
+pkgs=$(list $lists)
+never=$(list "$here/packages/never.list")
+
+run apk update -q
+missing=
+for p in $pkgs; do
+	[ -n "$(apk search -e "$p")" ] || missing="$missing $p"
+done
+[ -z "$missing" ] || die "not in the repositories:$missing"
+
+# shellcheck disable=SC2086
+plan=$(apk add --simulate $pkgs)
+# Exact package names: "apk info -e" also matches what another package provides
+# (pipewire-pulse provides "pulseaudio").
+installed=$(apk info)
+for n in $never; do
+	! echo "$plan" | grep -q "Installing $n (" || die "'$n' would be installed as a dependency; nothing was changed"
+	! echo "$installed" | grep -qx "$n" || die "'$n' is installed; the design forbids it"
+done
+# shellcheck disable=SC2086
+run apk add $pkgs
+
+# --- device manager: libinput and wlroots need udev -------------------------
+if ! rc-update show sysinit | awk '{print $1}' | grep -qx udev; then
+	say "device manager"
+	run setup-devd udev
+fi
+
+# --- files ------------------------------------------------------------------
+say "files"
+backup=/var/backups/alpinebased/$(date +%Y%m%d-%H%M%S)
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+# place DEST MODE: install $tmp at DEST, unless DEST is already identical.
+place() {
+	if [ -f "$1" ] && cmp -s "$tmp" "$1" && [ "$(stat -c %a "$1")" = "$2" ]; then
+		return 0
+	fi
+	if [ -f "$1" ]; then
+		echo "replace $1 (original kept in $backup)"
+		run mkdir -p "$backup$(dirname "$1")"
+		run cp -p "$1" "$backup$1"
+	else
+		echo "create $1"
+	fi
+	[ -n "$dry" ] || install -D -m "$2" -o root -g root "$tmp" "$1"
+}
+# put SRC DEST MODE: render SRC (@user_name@) and place it.
+put() {
+	sed "s|@user_name@|$user_name|g" "$1" >"$tmp"
+	place "$2" "$3"
+}
+
+(cd "$here/system" && find . -type f) | while read -r f; do
+	f=${f#./}
+	case $f in etc/zzz.d/*) mode=755 ;; *) mode=644 ;; esac
+	put "$here/system/$f" "/$f" "$mode"
+done
+put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
+put "$here/bin/battery-watch" /usr/local/bin/battery-watch 755
+[ -n "$dry" ] || ! pgrep -x udevd >/dev/null || udevadm control --reload
+
+# Lid: the stock acpid handler suspends on lid close only on battery.
+handler=/etc/acpi/handler.sh
+stock='power-supply-ac || suspend'
+always='suspend # AlpineBased: lid_suspend_on_ac=yes'
+if [ -f "$handler" ]; then
+	if [ "$lid_suspend_on_ac" = yes ]; then
+		sed "s/^\t$stock\$/\t$always/" "$handler" >"$tmp"
+	else
+		sed "s/^\t$always\$/\t$stock/" "$handler" >"$tmp"
+	fi
+	place "$handler" "$(stat -c %a "$handler")"
+fi
+
+# Wi-Fi belongs to iwd alone: drop wireless stanzas from /etc/network/interfaces
+# and the wpa_supplicant service that setup-alpine enables for them.
+interfaces=/etc/network/interfaces
+if grep -Eq '^(auto|iface|allow-hotplug)[[:space:]]+wl' "$interfaces"; then
+	awk 'BEGIN { RS = ""; ORS = "\n\n" } !/(^|\n)(auto|iface|allow-hotplug)[ \t]+wl/' "$interfaces" >"$tmp"
+	place "$interfaces" "$(stat -c %a "$interfaces")"
+	echo "note: Wi-Fi moved to iwd. Connect again with: iwctl station $wifi_if connect <network>"
+fi
+if rc-update show | awk '{print $1}' | grep -qx wpa_supplicant; then
+	run rc-update del wpa_supplicant boot default
+fi
+
+# --- groups -----------------------------------------------------------------
+say "groups"
+for g in $user_groups; do
+	id -nG "$user_name" | tr ' ' '\n' | grep -qx "$g" || run addgroup "$user_name" "$g"
+done
+
+# --- services ---------------------------------------------------------------
+say "services"
+for s in dbus seatd iwd bluetooth tlp acpid ntpd zram-init; do
+	rc-update show default | awk '{print $1}' | grep -qx "$s" || run rc-update add "$s" default
+done
+
+say "done"
+echo "Reboot, log in on tty1 as $user_name, and run: sh $here/user.sh"

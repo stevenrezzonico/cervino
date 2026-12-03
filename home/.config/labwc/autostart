@@ -15,4 +15,4 @@ swayidle -w \
 	timeout 300 'swaylock -f' \
 	timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' &
 
-battery-watch &
+battery-watch /sys/class/power_supply/@battery@ &

@@ -1,0 +1,36 @@
+# Never install. install.sh stops if one of these would come in as a dependency;
+# bin/measure.sh exits non-zero if one is present.
+elogind
+polkit
+networkmanager
+blueman
+udisks2
+gvfs
+pulseaudio
+gcompat
+flatpak
+
+# Display managers
+sddm
+gdm
+lightdm
+greetd
+ly
+
+# Compositors other than labwc
+sway
+wayfire
+weston
+hyprland
+river
+niri
+cage
+kwin
+mutter
+
+# Docks, other bars, theme and settings tools
+waybar
+nwg-dock
+plank
+nwg-look
+lxappearance

@@ -7,6 +7,7 @@
 #   sh vm/vm.sh push        copy this repository to /srv/AlpineBased in the running VM
 #   sh vm/vm.sh ssh [cmd]   root shell or command in the running VM
 #   sh vm/vm.sh stop        power the VM off
+#   sh vm/vm.sh mon|type|shot   QEMU monitor: commands, keyboard input, screenshot
 #
 # State lives in $VM_DIR on the Linux filesystem, not under /mnt/c: qcow2 locking and
 # SSH key permissions both fail on the Windows drive.
@@ -46,17 +47,29 @@ reset)
 	;;
 run)
 	[ -f "$work" ] || reset
-	if [ "${2:-}" = gui ]; then
-		display="-device virtio-vga -display gtk"
-	else
-		display="-display none"
-	fi
-	# shellcheck disable=SC2086 # $display is a word list on purpose
+	if [ "${2:-}" = gui ]; then display=gtk; else display=none; fi
+	# A sound card for pipewire and a USB controller for hot-plugged test sticks.
 	exec qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 \
 		-drive "file=$work,if=virtio,format=qcow2" \
 		-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$port-:22" \
+		-device virtio-vga -display "$display" \
+		-audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
+		-device qemu-xhci \
 		-serial "file:$VM_DIR/serial.log" \
-		-monitor "unix:$VM_DIR/monitor.sock,server=on,wait=off" $display
+		-monitor "unix:$VM_DIR/monitor.sock,server=on,wait=off"
+	;;
+mon)
+	# Send QEMU monitor commands, one per argument: sh vm/vm.sh mon 'info usb'
+	shift
+	python3 "$here/mon.py" "$VM_DIR/monitor.sock" "$@"
+	;;
+type)
+	# Type text on the VM keyboard; "\n" is Enter: sh vm/vm.sh type 'tester\n'
+	python3 "$here/mon.py" --type "$VM_DIR/monitor.sock" "$2"
+	;;
+shot)
+	# Save what the VM screen shows as a PNG: sh vm/vm.sh shot /tmp/screen.png
+	python3 "$here/mon.py" "$VM_DIR/monitor.sock" "screendump $2 -f png"
 	;;
 push)
 	# Copy the repository to /srv/AlpineBased in the running VM.
@@ -72,7 +85,7 @@ stop)
 	exec sh "$0" ssh poweroff
 	;;
 *)
-	sed -n '2,10p' "$0" >&2
+	sed -n '2,11p' "$0" >&2
 	exit 2
 	;;
 esac
