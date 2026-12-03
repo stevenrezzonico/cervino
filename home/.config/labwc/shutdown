@@ -1,0 +1,6 @@
+# Run by labwc when the session ends. Stop what autostart started and what does
+# not exit with the compositor; otherwise each login leaves another copy behind.
+pkill -x wireplumber
+pkill -x pipewire-pulse
+pkill -x pipewire
+pkill -f '/battery-watch '

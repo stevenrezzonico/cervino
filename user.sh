@@ -24,7 +24,7 @@ backup=$HOME/.alpinebased-backup/$(date +%Y%m%d-%H%M%S)
 	cp "$tmp/$f" "$HOME/$f"
 	echo "installed ~/$f"
 done
-mkdir -p "$HOME/Pictures"   # grim saves screenshots here
+mkdir -p "$HOME/Pictures" # the screenshot key bindings save here
 
 for g in $user_groups; do
 	id -nG | tr ' ' '\n' | grep -qx "$g" ||

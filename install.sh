@@ -105,7 +105,7 @@ put() {
 done
 put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
 put "$here/bin/battery-watch" /usr/local/bin/battery-watch 755
-[ -n "$dry" ] || ! pgrep -x udevd >/dev/null || udevadm control --reload
+[ -n "$dry" ] || udevadm control --reload 2>/dev/null || true # no udevd running yet: rules load at boot
 
 # Lid: the stock acpid handler suspends on lid close only on battery.
 handler=/etc/acpi/handler.sh

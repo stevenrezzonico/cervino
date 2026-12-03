@@ -26,9 +26,12 @@
     <keybind key="A-Tab"><action name="NextWindow" /></keybind>
     <keybind key="A-S-Tab"><action name="PreviousWindow" /></keybind>
 
-    <keybind key="Print"><action name="Execute" command="grim" /></keybind>
+    <!-- Screenshots go to ~/Pictures: full screen, or Shift for a region. -->
+    <keybind key="Print">
+      <action name="Execute" command="sh -c 'grim ~/Pictures/$(date +%Y%m%d-%H%M%S).png'" />
+    </keybind>
     <keybind key="S-Print">
-      <action name="Execute" command="sh -c 'grim -g &quot;$(slurp)&quot;'" />
+      <action name="Execute" command="sh -c 'grim -g &quot;$(slurp)&quot; ~/Pictures/$(date +%Y%m%d-%H%M%S).png'" />
     </keybind>
 
     <keybind key="XF86AudioRaiseVolume">
