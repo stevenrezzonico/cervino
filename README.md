@@ -70,13 +70,88 @@ To change the look, edit `theme/palette.sh` and run `user.sh` again.
 - `sh bin/verify.sh`: PASS or FAIL for session bus, audio, Wi-Fi, DNS, Bluetooth,
   brightness, zram, VA-API, and on-demand start of mako, the portal and Xwayland.
 
+### Measured
+
+3 December 2026, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM, virtio-gpu
+without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Output of `sh vm/accept.sh`, which runs
+`bin/measure.sh` over SSH 60 s after a tty1 login on a fresh install:
+
+```
+== idle memory (free -m, 'used'; target about 143 MB, acceptable 120-175)
+175 MB used of 1972 MB
+
+== resident processes, kernel threads excluded (target about 24)
+33
+acpid bluetoothd crond dbus-daemonx2 dbus-run-sessio gettyx6 init iwd labwc loggerx2 login ntpd
+pipewire pipewire-pulse seatd sh sshd sshd-sessionx2 swaybg swayidle syslogd udevd udhcpc
+wireplumber yambar
+
+== ten largest processes by PSS
+  131.1 MB  labwc
+   37.4 MB  wireplumber
+    8.1 MB  yambar
+    3.5 MB  pipewire
+    2.5 MB  swaybg
+    2.3 MB  sshd-session
+    2.0 MB  sshd
+    2.0 MB  sshd-session
+    1.9 MB  pipewire-pulse
+    1.6 MB  udevd
+
+== disk used by the system (target 1.1-1.4 GB)
+/: 1045 MB
+/boot: 39 MB
+total: 1084 MB
+
+== never-install packages
+none present
+```
+
+How to read it:
+
+- **Memory.** labwc's 131 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
+  With `WLR_RENDERER=pixman` in the same VM labwc used 32.5 MB and the total was 129 MB.
+  A laptop GPU will give a third figure; measure it there.
+- **Processes.** 33 counted. Four belong to the measurement (`sshd`, two `sshd-session`, `sh`),
+  which leaves 29 against a target of about 24. The rest of the gap: `crond`, two `logger`
+  (seatd and iwd pipe their logs through one each), and the five idle gettys on tty2 to tty6.
+- **Disk.** Under the 1.1 GB floor because no firmware, microcode or VA-API driver is installed yet.
+- `bin/verify.sh` in the VM: 14 checks pass. Brightness and VA-API fail (no such hardware),
+  Wi-Fi fails unless the simulated radios are loaded.
+
+### Enabled services
+
+After `install.sh` on a fresh `sys` install. "Design" names the part of the design that needs it.
+
+| Service | Runlevel | Needed for |
+|---|---|---|
+| devfs, dmesg | sysinit | Alpine base: `/dev`, kernel log level |
+| udev, udev-trigger, udev-settle | sysinit | Design: eudev, required by libinput and wlroots |
+| udev-postmount | default | eudev: saves rules that were generated before `/` was writable |
+| bootmisc, hostname, modules, sysctl, seedrng, hwclock, loadkmap | boot | Alpine base |
+| swap | boot | Alpine base: the disk swap partition that `setup-disk` made |
+| syslog | boot | Alpine base; `usb-mount`, acpid and zzz log through it |
+| networking | boot | Design: Ethernet by busybox udhcpc from `/etc/network/interfaces` |
+| dbus | default | Design: system bus for iwd and BlueZ |
+| seatd | default | Design: seat for labwc without elogind |
+| iwd | default | Design: Wi-Fi |
+| bluetooth | default | Design: BlueZ |
+| tlp | default | Design: power saving (runs once, leaves no process) |
+| acpid | default | Design: lid and power button |
+| ntpd | default | Design: busybox ntpd |
+| zram-init | default | Design: zstd swap, half of RAM |
+| killprocs, mount-ro, savecache | shutdown | Alpine base |
+| crond | default | **Not in the design.** Nothing is scheduled. Enabled by `setup-alpine`. |
+| sshd | default | **Not in the design.** Chosen in `setup-alpine`; the test VM is driven through it. |
+
 ### Manual checklist (needs a person at a real laptop)
 
 - [ ] Press Super+L and touch nothing: the desktop must be hidden at once. (In the VM it
       stayed visible until the next key press; see Open risks in DECISIONS.md.)
 - [ ] Wrong password stays locked; right password unlocks. Keep a second tty logged in as the way out.
-- [ ] Close the lid on battery: suspends, and resume shows the lock screen.
+- [ ] Close the lid on battery: suspends, and resume shows the lock screen, not the desktop.
 - [ ] Volume, mute, microphone-mute and brightness keys work, and the bar follows.
+- [ ] Touchpad: tap clicks, two-finger scroll moves content the natural way.
 - [ ] USB stick (vfat, exfat, ntfs, ext4) appears under `/media`, and `doas usb-mount remove` releases it.
 - [ ] Bluetooth headset pairs with `bluetoothctl` and plays audio.
 - [ ] Screen sharing works in Firefox (a WebRTC test page).

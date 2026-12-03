@@ -47,12 +47,21 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
 
 ## Open risks
 
-- **Lock screen may show stale content.** In the VM, with labwc's GLES2 renderer running on llvmpipe over
-  virtio-gpu, the desktop stays visible after `swaylock` starts until the next key press or screen-off. Input
-  is locked; the content is readable. With `WLR_RENDERER=pixman` the screen is covered at once. A real GPU
-  uses neither path, so this must be checked on the laptop (see the manual checklist in the README).
-- **Not tested at all:** exfat and ntfs3 mounts (no mkfs tools in the VM), Bluetooth devices, suspend and
-  resume, lid, brightness keys, VA-API, Firefox screen sharing, the battery watcher on a real battery
-  (`test.sh` covers its logic with a fake one).
+- **Super+L may leave the desktop readable.** In the VM, after `swaylock -f` starts from the key binding,
+  the old frame stays on screen until the next key press or repaint. Input is locked; the content is
+  readable. Seen with labwc's GLES2 renderer on llvmpipe over virtio-gpu; with `WLR_RENDERER=pixman` the
+  screen is covered at once. A real GPU also uses the GLES2 renderer, with a different driver under it, so
+  it is not known whether real hardware reproduces this. It must be checked on the laptop (first item of
+  the manual checklist in the README).
+  The idle and suspend path is not affected: `pkill -USR1 -x swayidle` locks, turns the screen off, and
+  the lock screen is shown when a key turns it back on (tested in the VM). Binding Super+L to that same
+  command would close the gap at no cost; not done, pending the owner's decision.
+- **Not tested at all:** Bluetooth devices, real suspend and resume, lid, brightness keys, touchpad
+  settings, VA-API, Firefox screen sharing, the battery watcher on a real battery (`test.sh` covers its
+  logic with a fake one).
+- **Tested only in simulation:** Wi-Fi through `mac80211_hwsim` (iwd as station and as access point in the
+  same VM): scan, WPA2 connect as the login user, DHCP by iwd. USB sticks as QEMU `usb-storage` devices:
+  vfat, exfat, ntfs3 and ext4 mount with the required options; ext2 is refused; pulling an ext4 stick
+  without unmounting cleans up.
 - **yambar is unmaintained upstream.** Its whole configuration is `home/.config/yambar/config.yml` plus one
   line in labwc's `autostart`.

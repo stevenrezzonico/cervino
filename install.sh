@@ -129,7 +129,7 @@ if grep -Eq '^(auto|iface|allow-hotplug)[[:space:]]+wl' "$interfaces"; then
 	echo "note: Wi-Fi moved to iwd. Connect again with: iwctl station $wifi_if connect <network>"
 fi
 if rc-update show | awk '{print $1}' | grep -qx wpa_supplicant; then
-	run rc-update del wpa_supplicant boot default
+	run rc-update -a del wpa_supplicant
 fi
 
 # --- groups -----------------------------------------------------------------
