@@ -148,6 +148,12 @@ total: 1084 MB
 none present
 ```
 
+4 December 2026, same VM, installed from the ISO without network (`sh vm/iso.sh test`),
+with the applications of `packages/apps.list`: **160 MB** idle, **25** processes (two `sh`
+and one `login` belong to the measurement, one `getty` to the serial console the test
+installs over), **1224 MB** on disk, no never-install package. The listing above predates
+the applications: they add about 140 MB of disk and no process.
+
 How to read it:
 
 - **Memory.** labwc's 128 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
