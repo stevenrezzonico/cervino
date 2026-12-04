@@ -1,4 +1,4 @@
 
 Cervino. The desktop starts when the login user logs in on the first console.
-Settings: /usr/local/share/cervino/config.sh, README.md in the same directory.
+Super+Space opens the launcher; a right click on the desktop opens the menu.
 
