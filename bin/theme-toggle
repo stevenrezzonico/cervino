@@ -1,0 +1,22 @@
+#!/bin/sh
+# Switch between the dark and the light palette. Started from the right-click menu.
+# Desktop, bar, menus, launcher, notifications and lock screen change at once;
+# applications that are already open keep their colours until they are started again.
+set -eu
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
+src=$(cat "$conf/source") || { notify-send "Theme" "Run user.sh once first."; exit 1; }
+
+if [ "$(cat "$conf/mode" 2>/dev/null)" = light ]; then echo dark; else echo light; fi >"$conf/mode.new"
+mv "$conf/mode.new" "$conf/mode"
+
+# shortcut: user.sh keeps a backup of the replaced files on every switch, in
+# ~/.cervino-backup. Give user.sh a no-backup option if that directory grows too large.
+sh "$src/user.sh" >/dev/null
+
+. "$src/theme/palette.sh"
+labwc --reconfigure
+pkill -x yambar || true
+pkill -x swaybg || true
+yambar >/dev/null 2>&1 &
+swaybg -c "#$bg" >/dev/null 2>&1 &
+! pgrep -x mako >/dev/null || makoctl reload

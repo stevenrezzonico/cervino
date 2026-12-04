@@ -12,6 +12,8 @@ and tested in a QEMU virtual machine. Differences from the design document are i
 
 ## Install from the ISO
 
+Every push to `main` builds the ISO on GitHub (Actions, workflow "ISO"; download it from the
+run's artifacts), and a tag `v*` publishes it as a release. Locally,
 `sh vm/iso.sh build` makes `cervino.iso`: the stock Alpine 3.24.4 "standard" ISO, boot
 records untouched, plus every package the desktop needs. No network is needed to install.
 
@@ -39,14 +41,14 @@ Both scripts are safe to re-run. `install.sh` copies every file it replaces to
 
 Wi-Fi: `iwctl station wlan0 scan`, then `iwctl station wlan0 connect <network>`.
 Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
-`doas usb-mount remove <name>` (for example `sdb1`). Suspend: `doas zzz`.
+`doas usb-mount remove <name>` (for example `sdb1`). Suspend: `doas zzz`. Power off: `doas poweroff`. Restart: `doas reboot`.
 
 ## Key bindings
 
 | Keys | Action |
 |---|---|
 | Super+Space, or the button at the left of the bar | Launcher (fuzzel) |
-| Right click on the desktop | Menu: applications, web, files, terminal, lock, suspend, log out |
+| Right click on the desktop | Menu: applications, web, files, terminal, light / dark, lock, suspend, log out, restart, power off |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
 | Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
@@ -98,7 +100,7 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
@@ -106,7 +108,10 @@ vm/                  the QEMU test VM (see below)
 docs/DECISIONS.md    deviations from the design and their reasons
 ```
 
-To change the look, edit `theme/palette.sh` and run `user.sh` again.
+To change the look, edit `theme/palette.sh` and run `user.sh` again. "Light / dark" in the
+right-click menu (`theme-toggle`) switches between the two palettes in that file. Desktop, bar,
+menus, launcher and notifications change at once; applications that are already open keep their
+colours until they are started again.
 
 ## Checking a machine
 

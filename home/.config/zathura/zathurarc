@@ -17,6 +17,6 @@ set highlight-active-color "#@accent@"
 set completion-bg "#@surface@"
 set completion-fg "#@text@"
 set completion-highlight-bg "#@accent@"
-set completion-highlight-fg "#@text@"
+set completion-highlight-fg "#@on_accent@"
 set selection-clipboard clipboard
 set window-title-basename true

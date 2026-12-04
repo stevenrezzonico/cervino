@@ -25,6 +25,9 @@ backup=$HOME/.cervino-backup/$(date +%Y%m%d-%H%M%S)
 	echo "installed ~/$f"
 done
 mkdir -p "$HOME/Pictures" # the screenshot key bindings save here
+# theme-toggle runs this script again and needs to know where it is.
+mkdir -p "$HOME/.config/cervino"
+echo "$here" >"$HOME/.config/cervino/source"
 
 for g in $user_groups; do
 	id -nG | tr ' ' '\n' | grep -qx "$g" ||

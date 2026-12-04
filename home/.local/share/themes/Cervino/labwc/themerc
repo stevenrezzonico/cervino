@@ -28,7 +28,7 @@ menu.border.color: #@border@
 menu.items.bg.color: #@surface@
 menu.items.text.color: #@text@
 menu.items.active.bg.color: #@accent@
-menu.items.active.text.color: #@text@
+menu.items.active.text.color: #@on_accent@
 menu.separator.color: #@border@
 menu.title.bg.color: #@surface@
 menu.title.text.color: #@muted@

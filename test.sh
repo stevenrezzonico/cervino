@@ -20,6 +20,13 @@ sh theme/render.sh "$t/out"
 grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
 [ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
 
+# Light mode: the mode file switches the palette.
+mkdir -p "$t/home/.config/cervino"
+echo light >"$t/home/.config/cervino/mode"
+HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/light"
+grep -q "#E5E5EA" "$t/light/.config/labwc/autostart" || fail "light mode did not apply"
+grep -q "prefer-dark-theme=0" "$t/light/.config/gtk-3.0/settings.ini" || fail "light mode: GTK"
+
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"
 for c in notify-send doas; do

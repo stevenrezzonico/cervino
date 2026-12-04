@@ -1,0 +1,61 @@
+# Checks the scripts and builds the installer ISO on every push to main.
+# A tag v* also publishes the ISO as a GitHub release.
+name: ISO
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: alpine:3.24 # busybox ash: the shell the scripts must run under
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-checks
+        run: sh test.sh
+      - name: shellcheck
+        run: |
+          apk add -q shellcheck
+          shellcheck -s sh -S error install.sh user.sh test.sh theme/*.sh bin/* iso/build.sh iso/install vm/*.sh home/.profile
+
+  iso:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    container: alpine:3.24
+    permissions:
+      contents: write # the release on a tag
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          apk add -q xorriso abuild openssl
+          # The stock ISO name and checksum live in vm/iso.sh, the local build.
+          eval "$(grep -E '^stock(_sha256)?=' vm/iso.sh)"
+          wget -q "https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86_64/$stock"
+          echo "$stock_sha256  $stock" | sha256sum -c -
+          sh iso/build.sh "$stock" cervino.iso
+          sha256sum cervino.iso | tee cervino.iso.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cervino-iso
+          path: |
+            cervino.iso
+            cervino.iso.sha256
+          retention-days: 14
+          compression-level: 0 # packages are already compressed
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk add -q github-cli
+          gh release create "$GITHUB_REF_NAME" cervino.iso cervino.iso.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "Cervino $GITHUB_REF_NAME" --generate-notes
