@@ -151,7 +151,9 @@ none present
 ```
 
 4 December 2026, same VM, installed from the ISO without network (`sh vm/iso.sh test`),
-with the applications of `packages/apps.list`: **160 MB** idle, **25** processes (two `sh`
+with the applications of `packages/apps.list`, BIOS boot and UEFI boot (OVMF): **160 to 180 MB** idle
+(three runs: 160, 160, 180; `sh vm/accept.sh` on the same tree gave 178, so two of four runs are
+above the 175 MB ceiling), **25** processes (two `sh`
 and one `login` belong to the measurement, one `getty` to the serial console the test
 installs over), **1224 MB** on disk, no never-install package. The listing above predates
 the applications: they add about 140 MB of disk and no process at idle.

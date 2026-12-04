@@ -31,7 +31,7 @@ test)
 	python3 "$here/isotest.py" "$out" "$VM_DIR/isotest.qcow2" "$VM_DIR/password" "$VM_DIR/isotest.png" ${2:+"$2"}
 	;;
 *)
-	sed -n '2,5p' "$0" >&2
+	sed -n '2,6p' "$0" >&2
 	exit 2
 	;;
 esac

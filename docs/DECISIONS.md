@@ -92,9 +92,9 @@ named the distro Cervino on 4 December 2026.
   same VM): scan, WPA2 connect as the login user, DHCP by iwd. USB sticks as QEMU `usb-storage` devices:
   vfat, exfat, ntfs3 and ext4 mount with the required options; ext2 is refused; pulling an ext4 stick
   without unmounting cleans up.
-- **Installer ISO: tested only in QEMU with BIOS boot,** on a blank virtio disk, `sys` mode, ext4, no network
-  (`sh vm/iso.sh test`). Not tested: UEFI boot (the build only checks that both boot records are still
-  there), a real USB stick, `crypt` and `lvm` disk modes, a disk that already holds data, and which
+- **Installer ISO: tested only in QEMU,** with BIOS boot and with UEFI boot through OVMF (no Secure Boot), on a
+  blank virtio disk, `sys` mode, ext4, no network (`sh vm/iso.sh test`, `sh vm/iso.sh test uefi`). Not tested:
+  Secure Boot, a real USB stick, `crypt` and `lvm` disk modes, a disk that already holds data, and which
   firmware `setup-disk` picks on a real laptop.
 - **yambar is unmaintained upstream.** Its whole configuration is `home/.config/yambar/config.yml` plus one
   line in labwc's `autostart`.
