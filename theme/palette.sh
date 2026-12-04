@@ -13,6 +13,7 @@ critical=FF453A
 
 on_accent=FFFFFF  # text on the accent colour (selected rows)
 gtk_dark=1        # GTK applications: 1 dark, 0 light
+icon_theme=Papirus-Dark  # Papirus with small icons drawn for a dark, or light, background
 term_bg=$bg       # terminal background: the desktop colour when dark, white when light
 
 # Settings (bin/cervino-settings, bin/theme-toggle) write these files and run user.sh again.
@@ -33,6 +34,7 @@ if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
 	critical=FF3B30
 	gtk_dark=0
 	term_bg=FFFFFF
+	icon_theme=Papirus-Light
 fi
 
 font_ui=Inter
@@ -40,10 +42,6 @@ font_ui_size=11
 font_mono="DejaVu Sans Mono"
 font_mono_size=11
 font_icons="Symbols Nerd Font"   # bar icons only
-
-# Conflux when the ISO installed it, else Adwaita, which is a package.
-icon_theme=Adwaita
-if [ -f /usr/share/icons/Conflux/index.theme ]; then icon_theme=Conflux; fi
 
 radius=8   # corner radius: title bars, launcher, notifications
 pad=8      # padding step

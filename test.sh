@@ -19,9 +19,7 @@ sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
 grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
 [ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
-want=Adwaita
-[ ! -f /usr/share/icons/Conflux/index.theme ] || want=Conflux
-grep -q "^icon-theme=$want\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail "icon theme should be $want"
+grep -q "^icon-theme=Papirus-Dark\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail "icon theme, dark"
 
 # Light mode: the mode file switches the palette.
 mkdir -p "$t/home/.config/cervino"

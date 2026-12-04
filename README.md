@@ -270,14 +270,14 @@ rights; `~/Applications` marks every one in it as executable, so put only truste
 
 ## Icons
 
-The ISO includes the [Conflux icon theme](https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme)
-(GPL-3.0) from commit `c1acd9963761d0a13f10eeccb4a4a4f5483aa86d`; that repository is its
-source. The icons are unmodified; only the theme directories are kept, not the author's
-work files, previews and scripts. `iso/build.sh` downloads it when the ISO is built; it is not part
-of this repository and not under this repository's licence. Its `LICENSE` and `CREDITS.md`
-are installed with it in `/usr/share/icons/Conflux`. An install without the ISO
-(`install.sh` on plain Alpine) uses Adwaita instead.
+The launcher and the file manager use [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme)
+(GPL-3.0), Alpine's `papirus-icon-theme` package: `Papirus-Dark` in dark mode, `Papirus-Light`
+in light mode. The package is 285 MB on disk, so `install.sh` removes the parts nothing here
+uses and keeps about 91 MB: the 16, 24 and 48 pixel sizes (the icons are SVG and scale), with
+the application icons in the 48 pixel size only. `apk upgrade` of the package brings the
+removed files back; run `install.sh` again to remove them. Adwaita stays installed as the
+fallback.
 
 The toolbar arrows of the GTK applications (back, forward, up, go) are this repository's own:
 ten small pictures in `home/.local/share/icons/Cervino`, drawn in the text colour. That
-directory is the icon theme GTK is set to; it takes everything else from Conflux or Adwaita.
+directory is the icon theme GTK is set to; it takes everything else from Papirus.

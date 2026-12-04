@@ -26,6 +26,9 @@ fuse
 # Icons for the GTK applications above (folders, toolbar buttons). Without it they show
 # blank placeholders. A data package: no tool, no process.
 adwaita-icon-theme
+# The icons of the launcher and the file manager (folders, applications, file types).
+# install.sh removes the parts of it nothing here uses; see docs/DECISIONS.md.
+papirus-icon-theme
 # The index of the icon directory the applications install their own icons into. Without
 # it the launcher finds none of them (foot, mpv, htop and others). 54 KiB.
 hicolor-icon-theme

@@ -1,11 +1,11 @@
 # Template: edit in the repository, then run user.sh.
 # A few plain arrows in the text colour, in front of the icon theme in use. GTK's old
 # "stock" names (go-previous and the like, the file manager's toolbar) are in neither
-# Adwaita nor Conflux, so GTK drew its built-in pictures, which match nothing here.
+# Adwaita nor Papirus, so GTK drew its built-in pictures, which match nothing here.
 [Icon Theme]
 Name=Cervino
 Comment=Toolbar arrows for the Cervino desktop
-Inherits=@icon_theme@,hicolor
+Inherits=@icon_theme@,Adwaita,hicolor
 Directories=actions
 
 [actions]

@@ -127,13 +127,20 @@ put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
 for f in battery-watch wifi-menu bt-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher win-focus; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
-# Conflux icons: only the ISO carries them (iso/build.sh). Without them the icon theme
-# stays Adwaita (theme/palette.sh).
-if [ -d "$here/icons/Conflux" ] && [ "$(readlink /usr/share/icons/Conflux 2>/dev/null)" != "$here/icons/Conflux" ]; then
-	echo "link /usr/share/icons/Conflux"
-	run mkdir -p /usr/share/icons
-	run ln -sfn "$here/icons/Conflux" /usr/share/icons/Conflux
-fi
+# Papirus is 285 MB as packaged. Keep three sizes of the main theme (16, 24 and 48 pixels;
+# they are SVG and scale) with the application icons in one of them, and the dark and light
+# sets. "apk upgrade" of the package brings the rest back: run this script again after it.
+i=/usr/share/icons
+for d in $i/Conflux $i/ePapirus $i/ePapirus-Dark \
+	$i/Papirus/8x8 $i/Papirus/18x18 $i/Papirus/18x18@2x $i/Papirus/22x22 $i/Papirus/22x22@2x \
+	$i/Papirus/32x32 $i/Papirus/32x32@2x $i/Papirus/42x42 $i/Papirus/64x64 $i/Papirus/64x64@2x \
+	$i/Papirus/84x84 $i/Papirus/96x96 $i/Papirus/128x128 \
+	$i/Papirus/16x16/apps $i/Papirus/24x24/apps \
+	$i/Papirus-Dark/22x22 $i/Papirus-Dark/22x22@2x $i/Papirus-Light/22x22 $i/Papirus-Light/22x22@2x; do
+	[ -e "$d" ] || [ -L "$d" ] || continue
+	echo "remove $d"
+	run rm -rf "$d"
+done
 [ -n "$dry" ] || udevadm control --reload 2>/dev/null || true # no udevd running yet: rules load at boot
 
 # Lid: the stock acpid handler suspends on lid close only on battery.

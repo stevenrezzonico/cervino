@@ -186,7 +186,7 @@ login(qemu,
       f"(sh {share}/bin/measure.sh; su tester -c 'sh {share}/bin/verify.sh'; "
       "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
       f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; "
-      "ls -ld /usr/share/icons/Conflux /usr/share/icons/Conflux/apps*; ls /usr/share/icons/Conflux; "
+      "ls /usr/share/icons; du -sm /usr/share/icons; "
       "grep icon-theme /home/tester/.config/fuzzel/fuzzel.ini; ls -l /dev/fuse; apk info -e gcompat fuse; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")
 until(qemu, rb"ISOTEST-END", 180)
