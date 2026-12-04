@@ -148,6 +148,10 @@ tooltip.background {
   border: 1px solid #@border@;
   border-radius: @radius@px;
 }
+tooltip label {
+  color: #@text@;
+  text-shadow: none;
+}
 scrollbar {
   background-color: transparent;
   border: none;

@@ -277,3 +277,7 @@ work files, previews and scripts. `iso/build.sh` downloads it when the ISO is bu
 of this repository and not under this repository's licence. Its `LICENSE` and `CREDITS.md`
 are installed with it in `/usr/share/icons/Conflux`. An install without the ISO
 (`install.sh` on plain Alpine) uses Adwaita instead.
+
+The toolbar arrows of the GTK applications (back, forward, up, go) are this repository's own:
+ten small pictures in `home/.local/share/icons/Cervino`, drawn in the text colour. That
+directory is the icon theme GTK is set to; it takes everything else from Conflux or Adwaita.
