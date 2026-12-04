@@ -15,8 +15,11 @@ on_accent=FFFFFF  # text on the accent colour (selected rows)
 gtk_dark=1        # GTK applications: 1 dark, 0 light
 term_bg=$bg       # terminal background: the desktop colour when dark, white when light
 
-# Light mode: bin/theme-toggle writes "light" into this file and runs user.sh again.
-if [ "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cervino/mode" 2>/dev/null)" = light ]; then
+# bin/theme-toggle writes these two files and runs user.sh again.
+_conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
+bar_location=top  # or bottom
+[ "$(cat "$_conf/bar" 2>/dev/null)" != bottom ] || bar_location=bottom
+if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
 	bg=E5E5EA
 	surface=F5F5F7
 	border=D1D1D6
@@ -35,6 +38,10 @@ font_ui_size=11
 font_mono="DejaVu Sans Mono"
 font_mono_size=11
 font_icons="Symbols Nerd Font"   # bar icons only
+
+# Conflux when the ISO installed it, else Adwaita, which is a package.
+icon_theme=Adwaita
+if [ -f /usr/share/icons/Conflux/index.theme ]; then icon_theme=Conflux; fi
 
 radius=8   # corner radius: title bars, launcher, notifications
 pad=8      # padding step
@@ -60,6 +67,6 @@ br_magenta=$(mix $magenta $text 30)
 br_cyan=$(mix $cyan $text 30)
 
 # Every name a template may use as @name@.
-tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg
-	font_ui font_ui_size font_mono font_mono_size font_icons radius pad
+tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg bar_location
+	font_ui font_ui_size font_mono font_mono_size font_icons icon_theme radius pad
 	dim magenta cyan br_red br_green br_yellow br_blue br_magenta br_cyan"

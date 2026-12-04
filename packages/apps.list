@@ -20,3 +20,6 @@ wdisplays           # external monitors, graphical
 # Icons for the GTK applications above (folders, toolbar buttons). Without it they show
 # blank placeholders. A data package: no tool, no process.
 adwaita-icon-theme
+# The index of the icon directory the applications install their own icons into. Without
+# it the launcher finds none of them (foot, mpv, htop and others). 54 KiB.
+hicolor-icon-theme

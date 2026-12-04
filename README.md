@@ -20,10 +20,16 @@ records untouched, plus every package the desktop needs. No network is needed to
 1. Write the ISO to a USB stick or attach it to a VM, and boot it (BIOS or UEFI). Secure Boot
    must be off: Alpine's boot loader is not signed. Hyper-V Gen2: VM settings, Security.
 2. Log in as `root` (no password on the live system).
-3. Run `setup-cervino`. It runs Alpine's own `setup-alpine`, which asks every question,
-   including which disk to **erase**. Without network, answer `skip` at the mirror question.
-   Choose `sys` as the disk mode, and enter a login name at "Setup a user?".
-4. It then installs the desktop on the new disk. Remove the media, reboot, log in on tty1.
+3. Run `setup-cervino`. Menus ask for keyboard, time zone, computer name, your user name
+   and password, and the disk. Arrow keys and Enter; Esc or Cancel on any screen ends the
+   installer with nothing written. The last screen asks whether to **erase** the chosen
+   disk; its default is Cancel.
+4. It then installs Alpine and the desktop on that disk, and offers to restart. Remove the
+   media. Log in on the first console as your user; the desktop starts by itself.
+
+`setup-cervino --text` skips the menus: Alpine's own `setup-alpine` then asks its questions
+(answer `skip` at the mirror question without network, choose `sys` as the disk mode).
+The menu installer sets up no SSH server; the text one asks.
 
 The scripts are kept on the installed system in `/usr/local/share/cervino`. The stock
 `setup-alpine` is still there for a plain Alpine install.
@@ -48,7 +54,7 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 
 | Keys | Action |
 |---|---|
-| Super+Space, or the button at the left of the bar | Launcher (fuzzel) |
+| Super+Space, or the button at the left of the bar | Launcher (fuzzel): type to filter, arrows or the wheel to move. From the button it opens in that corner, like a start menu |
 | Right click on the desktop | Menu: applications, web, files, terminal, light / dark, lock, suspend, log out, restart, power off |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
@@ -61,7 +67,8 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Brightness up, down | `brightnessctl`, 5% steps |
 | Play/pause, next, previous | `playerctl` on the running player (mpv, Firefox) |
 
-The bar lists the open windows on the left; the focused one is underlined. A click on a
+The bar lists the open windows on the left; the focused one is underlined. The clock is at the
+far right: time, then the date in numbers. "Bar: top / bottom" in the right-click menu moves the bar. A click on a
 name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
 menu of networks (connect, passphrase, disconnect); a click on the Bluetooth icon opens a
 menu of devices (connect, disconnect, pair, power).
@@ -202,7 +209,7 @@ After `install.sh` on a fresh `sys` install. "Design" names the part of the desi
 | zram-init | default | Design: zstd swap, half of RAM |
 | killprocs, mount-ro, savecache | shutdown | Alpine base |
 | crond | default | **Not in the design.** Nothing is scheduled. Enabled by `setup-alpine`. |
-| sshd | default | **Not in the design.** Chosen in `setup-alpine`; the test VM is driven through it. |
+| sshd | default | **Not in the design.** Chosen in `setup-alpine`; the test VM is driven through it. An install through the ISO's menus has no sshd. |
 
 ### Manual checklist (needs a person at a real laptop)
 
@@ -239,3 +246,12 @@ sh vm/iso.sh test uefi  the same through UEFI firmware (Ubuntu package ovmf)
 
 The VM has a sound card, a USB controller for hot-plugged test sticks, and
 `mac80211_hwsim` for simulated Wi-Fi. It has no battery, backlight, lid or GPU.
+
+## Icons
+
+The ISO includes the [Conflux icon theme](https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme)
+(GPL-3.0), unmodified, from commit `c1acd9963761d0a13f10eeccb4a4a4f5483aa86d`; that
+repository is its source. `iso/build.sh` downloads it when the ISO is built; it is not part
+of this repository and not under this repository's licence. Its `LICENSE` and `CREDITS.md`
+are installed with it in `/usr/share/icons/Conflux`. An install without the ISO
+(`install.sh` on plain Alpine) uses Adwaita instead.

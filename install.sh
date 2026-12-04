@@ -127,6 +127,13 @@ put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
 for f in battery-watch wifi-menu bt-menu app-menu theme-toggle; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
+# Conflux icons: only the ISO carries them (iso/build.sh). Without them the icon theme
+# stays Adwaita (theme/palette.sh).
+if [ -d "$here/icons/Conflux" ] && [ "$(readlink /usr/share/icons/Conflux 2>/dev/null)" != "$here/icons/Conflux" ]; then
+	echo "link /usr/share/icons/Conflux"
+	run mkdir -p /usr/share/icons
+	run ln -sfn "$here/icons/Conflux" /usr/share/icons/Conflux
+fi
 [ -n "$dry" ] || udevadm control --reload 2>/dev/null || true # no udevd running yet: rules load at boot
 
 # Lid: the stock acpid handler suspends on lid close only on battery.

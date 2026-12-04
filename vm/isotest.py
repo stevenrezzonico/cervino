@@ -21,7 +21,8 @@ password = open(pwfile).read().strip()
 sock = disk + ".monitor"
 share = "/usr/local/share/cervino"
 firmware = []
-if sys.argv[5:] == ["uefi"]:
+flags = sys.argv[5:]  # "uefi": boot through OVMF; "text": setup-cervino --text, no menus
+if "uefi" in flags:
     nvram = disk + ".vars"  # the boot entries the installer writes must survive the reboot
     subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", nvram], check=True)
     firmware = ["-machine", "q35",
@@ -131,10 +132,29 @@ send(qemu, "root")  # the live root has no password
 until(qemu, rb":~# ", 30)
 # setup-alpine asks for the keyboard only on a real console, not on this serial one.
 # gb keeps letters and digits where us has them, so the typed test password still works.
-send(qemu, "setup-keymap gb gb")
-until(qemu, rb":~# ", 30)
-send(qemu, "setup-cervino")
-until(qemu, rb"Done\. Remove the install media|setup-cervino: ", 1500, ANSWERS)
+if "text" in flags:
+    send(qemu, "setup-keymap gb gb")
+    until(qemu, rb":~# ", 30)
+    send(qemu, "setup-cervino --text")
+    until(qemu, rb"Done\. Remove the install media|setup-cervino: ", 1500, ANSWERS)
+else:
+    # The menus, one screen per entry. They redraw only what changed, so the screens
+    # cannot be told apart by their text: wait a fixed time after each key instead.
+    send(qemu, "setup-cervino")
+    time.sleep(15)  # installs dialog from the ISO
+    for typed in ("g", "\r", "\r",  # keyboard: g moves to gb, Enter takes it, Enter for its variant
+                  "\r", "z", "\r",  # time zone: Europe, a city with z
+                  "\r",             # computer name: the default
+                  "tester\r", password + "\r", password + "\r",
+                  "\r",             # same password for root: yes
+                  "\r",             # the only disk
+                  "\t", "\r"):      # erase: the default is Cancel, so move to the other button
+        qemu.stdin.write(typed.encode())
+        qemu.stdin.flush()
+        time.sleep(2)
+    until(qemu, rb"Restart now|Installation failed|Installation cancelled|setup-cervino: ", 1500)
+    qemu.stdin.write(b"\t\r")  # not now: power off below instead
+    qemu.stdin.flush()
 until(qemu, rb":~# ", 30)
 send(qemu, "poweroff")
 qemu.wait(120)
@@ -151,7 +171,9 @@ login(qemu,
       # Typed on a gb console with us key codes: no double quote, it is on another key there.
       f"(sh {share}/bin/measure.sh; su tester -c 'sh {share}/bin/verify.sh'; "
       "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
-      f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; echo ISOTEST-END) >/dev/ttyS0 2>&1",
+      f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; "
+      "ls -ld /usr/share/icons/Conflux /usr/share/icons/Conflux/apps*; ls /usr/share/icons/Conflux; "
+      "grep icon-theme /home/tester/.config/fuzzel/fuzzel.ini; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")
 until(qemu, rb"ISOTEST-END", 180)
 keys("poweroff\n")

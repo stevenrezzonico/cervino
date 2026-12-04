@@ -39,6 +39,8 @@ installer="alpine-base linux-lts syslinux grub-bios grub-efi dosfstools sfdisk e
 # All firmware: setup-disk installs only the sets the machine's drivers ask for. It needs
 # linux-firmware-none for a machine that asks for nothing; without it apk installs every set.
 installer="$installer linux-firmware linux-firmware-none"
+# The installer's menus. kbd-bkeymaps and tzdata, which they list, are on the stock ISO.
+installer="$installer dialog"
 
 echo "==> fetch packages"
 apk update -q
@@ -56,8 +58,23 @@ openssl rsa -in "$work/cervino.rsa" -pubout -out "$tree/cervino.rsa.pub" 2>/dev/
 	abuild-sign -q -k "$work/cervino.rsa" -p cervino.rsa.pub APKINDEX.tar.gz)
 
 # ./build.*: this script's own work directory, when OUT.iso is inside the source tree.
-tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
+tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./icons --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
 install -m 755 "$here/install" "$tree/install"
+
+# Conflux icon theme (GPL-3.0): not an Alpine package, so one pinned commit comes from
+# GitHub, unmodified. Only the theme itself is kept, with its licence and credits;
+# install.sh links it into /usr/share/icons.
+conflux=c1acd9963761d0a13f10eeccb4a4a4f5483aa86d
+echo "==> fetch Conflux icons"
+wget -q -O "$work/conflux.tar.gz" "https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme/archive/$conflux.tar.gz"
+echo "4b9db9bd3dcfd29bf519bed39ab00596b22860156efc90387b95b4857f89e8b5  $work/conflux.tar.gz" | sha256sum -c - >/dev/null ||
+	die "Conflux download does not match its checksum"
+mkdir -p "$tree/src/icons"
+tar -C "$work" -xzf "$work/conflux.tar.gz"
+mv "$work/Conflux-Icon-Theme-$conflux" "$tree/src/icons/Conflux"
+(cd "$tree/src/icons/Conflux" && rm -rf Workspace images preview.png .github .gitignore update.sh CONTRIBUTING.md README.md &&
+	find . -name '*.sh' -exec rm {} +) # the *.sh are the author's tools, linked into Workspace
+[ -f "$tree/src/icons/Conflux/index.theme" ] && [ -f "$tree/src/icons/Conflux/LICENSE" ] || die "Conflux: unexpected layout"
 
 # Without etc/.default_boot_services the live system would start no services.
 ovl=$work/ovl

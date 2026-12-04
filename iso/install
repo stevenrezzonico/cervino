@@ -1,11 +1,15 @@
 #!/bin/sh
-# Cervino installer. Runs as root on the booted install ISO: setup-cervino
+# Cervino installer. Runs as root on the booted install ISO: setup-cervino [--text]
 #
-# 1. Alpine's own setup-alpine: it asks every question, including which disk to erase.
-#    Choose "sys" as the disk mode and give a login name when it asks to set up a user.
-# 2. install.sh and user.sh, in a chroot of the new system, with the packages on the ISO.
-# No network is needed. Nothing is written to a disk before setup-alpine's own
-# "Erase the above disk(s) and continue?" question is answered with yes.
+# 1. Menus (dialog) ask for keyboard, time zone, computer name, user, passwords and the
+#    disk. Nothing is written to a disk before the last screen, "ERASE ...?", is answered
+#    with Yes; Cancel or Esc on any screen ends the installer.
+# 2. Alpine's own setup-alpine installs the base system from an answer file.
+# 3. install.sh and user.sh run in a chroot of the new system, with the packages on the ISO.
+# No network is needed.
+#
+# --text, or a system where dialog cannot start: no menus. setup-alpine asks its own
+# questions, including "Erase the above disk(s) and continue?".
 set -eu
 
 media=$(cd "$(dirname "$0")" && pwd)
@@ -13,30 +17,157 @@ share=/usr/local/share/cervino # where the scripts live on the installed system
 key=cervino.rsa.pub
 marker=/etc/cervino-installer
 mnt=/mnt
+log=/tmp/cervino-install.log
 die() { echo "setup-cervino: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run as root"
 
 # setup-disk installs from the live system's repositories and copies its keys.
 cp "$media/$key" /etc/apk/keys/
 grep -qxF "$media/repo" /etc/apk/repositories || echo "$media/repo" >>/etc/apk/repositories
-# setup-disk copies the live /etc to the new disk and unmounts it; this file finds it again.
-# A fresh token each run: a disk from an earlier, failed run does not match.
-token=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
-echo "$token" >"$marker"
 
-setup-alpine || die "setup-alpine did not finish; nothing more was done"
+ui=1
+[ "${1:-}" != --text ] || ui=
+if [ -n "$ui" ] && ! apk add -q dialog kbd-bkeymaps tzdata 2>/dev/null; then
+	echo "setup-cervino: the menus cannot start; asking in text instead."
+	ui=
+fi
 
-found=
-for dev in $(blkid | cut -d: -f1); do
-	mount -o ro "$dev" "$mnt" 2>/dev/null || continue
-	if [ "$(cat "$mnt$marker" 2>/dev/null)" = "$token" ]; then
-		found=$dev
-		break
+# ---- questions (menus) -------------------------------------------------------------
+# Answers: layout variant zone host user userpw rootpw disk. Passwords stay in these
+# shell variables: never in a file, a command line or the log.
+layout='' variant='' zone='' host='' user='' userpw='' rootpw='' disk=''
+
+cancel() {
+	clear
+	echo "Installation cancelled. Nothing was written to any disk."
+	exit 1
+}
+d() { dialog --backtitle "Cervino installer" --stdout "$@"; }
+note() { d --title "$1" --msgbox "$2" 8 60 || true; }
+# pick TITLE TEXT DEFAULT WORD...: a menu of plain words
+pick() {
+	_title=$1 _text=$2 _default=$3
+	shift 3
+	d --title "$_title" --no-items --default-item "$_default" --menu "$_text" 20 60 12 "$@" || cancel
+}
+# password TITLE WHO: asked twice, not empty
+password() {
+	while :; do
+		_a=$(d --title "$1" --insecure --passwordbox "Password for $2" 9 60) || cancel
+		_b=$(d --title "$1" --insecure --passwordbox "The same password again" 9 60) || cancel
+		if [ -z "$_a" ]; then
+			note "$1" "The password must not be empty."
+		elif [ "$_a" != "$_b" ]; then
+			note "$1" "The two passwords differ. Please type them again."
+		else
+			printf '%s' "$_a"
+			return
+		fi
+	done
+}
+disk_info() { # disk_info NAME: "64.0 GB  model"
+	awk '{ printf "%.1f GB", $1 * 512 / 1000000000 }' "/sys/block/$1/size"
+	printf '  %s' "$(cat "/sys/block/$1/device/model" 2>/dev/null | tr -s ' ')"
+}
+
+ask_all() {
+	# dialog's colours: white on black, blue for the selection.
+	export DIALOGRC=/tmp/cervino-dialogrc
+	cat >"$DIALOGRC" <<'EOF'
+use_shadow = OFF
+use_colors = ON
+screen_color = (WHITE,BLACK,OFF)
+dialog_color = (WHITE,BLACK,OFF)
+title_color = (BLUE,BLACK,ON)
+border_color = (WHITE,BLACK,OFF)
+border2_color = (WHITE,BLACK,OFF)
+button_active_color = (WHITE,BLUE,ON)
+button_inactive_color = (WHITE,BLACK,OFF)
+button_key_active_color = (WHITE,BLUE,ON)
+button_key_inactive_color = (WHITE,BLACK,OFF)
+button_label_active_color = (WHITE,BLUE,ON)
+button_label_inactive_color = (WHITE,BLACK,OFF)
+inputbox_color = (WHITE,BLACK,OFF)
+inputbox_border_color = (WHITE,BLACK,OFF)
+inputbox_border2_color = (WHITE,BLACK,OFF)
+menubox_color = (WHITE,BLACK,OFF)
+menubox_border_color = (WHITE,BLACK,OFF)
+menubox_border2_color = (WHITE,BLACK,OFF)
+item_color = (WHITE,BLACK,OFF)
+item_selected_color = (WHITE,BLUE,ON)
+tag_color = (WHITE,BLACK,OFF)
+tag_selected_color = (WHITE,BLUE,ON)
+tag_key_color = (WHITE,BLACK,OFF)
+tag_key_selected_color = (WHITE,BLUE,ON)
+uarrow_color = (BLUE,BLACK,ON)
+darrow_color = (BLUE,BLACK,ON)
+position_indicator_color = (BLUE,BLACK,ON)
+EOF
+
+	# Keyboard first, and applied at once: the passwords below are typed with it.
+	# shellcheck disable=SC2046 # one word per layout
+	layout=$(pick "Keyboard" "Keyboard layout" us $(ls /usr/share/bkeymaps))
+	# shellcheck disable=SC2046,SC2010 # file names are layout names
+	set -- $(ls "/usr/share/bkeymaps/$layout" | sed 's/\.bmap\.gz$//')
+	variant=$1
+	[ $# -eq 1 ] || variant=$(pick "Keyboard" "Variant of $layout" "$layout" "$@")
+	setup-keymap "$layout" "$variant" >/dev/null 2>&1 || true
+
+	zone=$(pick "Time zone" "Region" Europe Africa America Antarctica Asia Atlantic Australia Europe Indian Pacific UTC)
+	while [ -d "/usr/share/zoneinfo/$zone" ]; do
+		# shellcheck disable=SC2046 # one word per city
+		zone=$zone/$(pick "Time zone" "$zone" "" $(ls "/usr/share/zoneinfo/$zone"))
+	done
+
+	while :; do
+		host=$(d --title "Computer name" --inputbox "Name of this computer on the network" 9 60 cervino) || cancel
+		echo "$host" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$' && break
+		note "Computer name" "Use lower-case letters, digits and '-', at most 32 characters."
+	done
+	while :; do
+		user=$(d --title "User" --inputbox "Login name for your account (for example: anna)" 9 60) || cancel
+		echo "$user" | grep -Eq '^[a-z_][a-z0-9_-]{0,30}$' && [ "$user" != root ] &&
+			! grep -q "^$user:" /etc/passwd && break
+		note "User" "Use lower-case letters, digits, '_' and '-', starting with a letter. Some names are taken by the system."
+	done
+	userpw=$(password "User" "$user")
+	if d --title "Administrator" --yesno "Use the same password for the administrator account (root)?" 7 60; then
+		rootpw=$userpw
+	else
+		rootpw=$(password "Administrator" "root")
 	fi
-	umount "$mnt"
-done
-[ -n "$found" ] || die "found no disk with a new Alpine system (disk mode must be 'sys'); the desktop was not installed"
 
+	# Disks, without the one this installer runs from.
+	self=$(df "$media" | awk 'NR == 2 { print $1 }')
+	self=${self#/dev/}
+	set --
+	for b in /sys/block/*; do
+		b=${b##*/}
+		case $b in loop* | ram* | zram* | sr* | fd* | dm-* | md*) continue ;; esac
+		case $self in "$b"*) continue ;; esac
+		[ "$(cat "/sys/block/$b/size")" -gt 0 ] || continue
+		set -- "$@" "$b" "$(disk_info "$b")"
+	done
+	if [ $# -eq 0 ]; then
+		note "Disk" "No disk found to install on."
+		cancel
+	fi
+	disk=$(d --title "Disk" --menu "Install Cervino on which disk? The whole disk is used." 15 70 6 "$@") || cancel
+	echo "$disk" | grep -Eq '^[a-z0-9]+$' || die "unexpected disk name: $disk"
+
+	# The only confirmation before the disk is erased. It defaults to No.
+	d --title "Erase the disk?" --defaultno --yes-label "Erase and install" --no-label "Cancel" --yesno "\
+Keyboard    $layout ($variant)
+Time zone   $zone
+Computer    $host
+User        $user
+
+ERASE /dev/$disk  ($(disk_info "$disk"))
+
+Everything on this disk will be lost. This cannot be undone." 15 70 || cancel
+}
+
+# ---- installation ------------------------------------------------------------------
 repos=$mnt/etc/apk/repositories
 swapped=
 # finish: runs on every exit, also after a failure. Leaves the new system with Alpine's own
@@ -55,51 +186,152 @@ finish() {
 	# shellcheck disable=SC2046 # one word per mount point
 	umount $(awk '{print $2}' /proc/mounts | grep -E "^$mnt(/|\$)" | sort -r) 2>/dev/null || true
 }
-trap finish EXIT
-mount -o remount,rw "$mnt"
-for d in proc sys dev; do mount --bind "/$d" "$mnt/$d"; done
-chroot "$mnt" mount -a # /boot and, on UEFI, /boot/efi
-mount --bind "$media" "$mnt/mnt"
 in_new() { chroot "$mnt" "$@"; }
-
-echo
-echo "==> Cervino desktop on $found"
-rm "$mnt$marker"
-# The ISO is the only repository until this script ends.
-cp "$repos" /tmp/repositories.new-system
-swapped=1
-echo /mnt/repo >"$repos"
-
 login_user() { awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' "$mnt/etc/passwd"; }
-while [ -z "$(login_user)" ]; do
-	echo "The desktop needs a login user."
-	in_new setup-user -a -g 'audio input video netdev' || true
-done
-user=$(login_user)
 
-rm -rf "$mnt$share"
-mkdir -p "$mnt$share"
-cp -R "$media/src/." "$mnt$share"
-sed -i "s/^user_name=[^ ]*/user_name=$user/" "$mnt$share/config.sh"
-# The desktop gets the console keymap chosen in setup-alpine (for example ch-fr gives ch),
-# if XKB knows a layout of that name. Otherwise passwords would type differently
-# on the console and on the lock screen.
-in_new apk add -q xkeyboard-config
-layout=$(find "$mnt/etc/keymap" -name '*.bmap.gz' 2>/dev/null | head -n 1)
-layout=${layout##*/}
-layout=${layout%%[-.]*}
-if [ -n "$layout" ] && [ -f "$mnt/usr/share/X11/xkb/symbols/$layout" ]; then
-	sed -i "s/^kb_layout=[^ ]*/kb_layout=$layout/" "$mnt$share/config.sh"
+# base_from_answers: setup-alpine without questions, from what ask_all collected.
+base_from_answers() {
+	# Wired interfaces get DHCP. Wi-Fi is set up later, on the desktop.
+	ifaces='auto lo
+iface lo inet loopback
+'
+	wired=
+	for n in /sys/class/net/*; do
+		[ -e "$n/device" ] && [ ! -d "$n/wireless" ] || continue
+		ifaces="$ifaces
+auto ${n##*/}
+iface ${n##*/} inet dhcp
+"
+		wired=1
+	done
+	answers=/tmp/cervino.answers
+	# APKREPOSOPTS: the repositories as they are (the ISO's two). Naming them keeps
+	# setup-alpine from asking for a mirror, which needs the network.
+	cat >"$answers" <<EOF
+KEYMAPOPTS="$layout $variant"
+HOSTNAMEOPTS=$host
+DEVDOPTS=mdev
+INTERFACESOPTS="$ifaces"
+TIMEZONEOPTS="$zone"
+PROXYOPTS=none
+NTPOPTS=none
+APKREPOSOPTS="$(grep -v '^#' /etc/apk/repositories | tr '\n' ' ')"
+USEROPTS=none
+SSHDOPTS=none
+DISKOPTS="-m sys /dev/$disk"
+EOF
+	# Without a DHCP interface setup-alpine would ask for a name server. Give it a
+	# placeholder; it is removed from the new system below.
+	[ -n "$wired" ] || echo 'DNSOPTS="-d local 127.0.0.1"' >>"$answers"
+
+	# setup-disk copies /etc/shadow: root has its password before the disk is written.
+	printf 'root:%s\n' "$rootpw" | chpasswd
+	echo "==> Alpine base system on /dev/$disk"
+	# -e: do not ask for the root password. ERASE_DISKS: the question was asked above.
+	ERASE_DISKS=/dev/$disk setup-alpine -e -f "$answers" </dev/null ||
+		die "setup-alpine did not finish; the desktop was not installed"
+}
+
+install_all() {
+	# setup-disk copies the live /etc to the new disk and unmounts it; this file finds it
+	# again. A fresh token each run: a disk from an earlier, failed run does not match.
+	token=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
+	echo "$token" >"$marker"
+
+	if [ -n "$ui" ]; then
+		base_from_answers
+	else
+		setup-alpine || die "setup-alpine did not finish; nothing more was done"
+	fi
+
+	found=
+	for dev in $(blkid | cut -d: -f1); do
+		mount -o ro "$dev" "$mnt" 2>/dev/null || continue
+		if [ "$(cat "$mnt$marker" 2>/dev/null)" = "$token" ]; then
+			found=$dev
+			break
+		fi
+		umount "$mnt"
+	done
+	[ -n "$found" ] || die "found no disk with a new Alpine system (disk mode must be 'sys'); the desktop was not installed"
+
+	trap finish EXIT
+	mount -o remount,rw "$mnt"
+	for d in proc sys dev; do mount --bind "/$d" "$mnt/$d"; done
+	chroot "$mnt" mount -a # /boot and, on UEFI, /boot/efi
+	mount --bind "$media" "$mnt/mnt"
+
+	echo
+	echo "==> Cervino desktop on $found"
+	rm "$mnt$marker"
+	# The ISO is the only repository until this script ends.
+	cp "$repos" /tmp/repositories.new-system
+	swapped=1
+	echo /mnt/repo >"$repos"
+
+	if [ -n "$ui" ]; then
+		# The account is locked until chpasswd, the next command, gives it its password.
+		in_new setup-user -a -g 'audio input video netdev' "$user"
+		printf '%s:%s\n' "$user" "$userpw" | in_new chpasswd
+		[ "$(login_user)" = "$user" ] || die "the user $user was not created"
+		[ -n "$wired" ] || rm -f "$mnt/etc/resolv.conf"
+	else
+		while [ -z "$(login_user)" ]; do
+			echo "The desktop needs a login user."
+			in_new setup-user -a -g 'audio input video netdev' || true
+		done
+		user=$(login_user)
+	fi
+
+	rm -rf "$mnt$share"
+	mkdir -p "$mnt$share"
+	cp -R "$media/src/." "$mnt$share"
+	sed -i "s/^user_name=[^ ]*/user_name=$user/" "$mnt$share/config.sh"
+	# The desktop gets the console keymap (for example ch-fr gives ch), if XKB knows a
+	# layout of that name. Otherwise passwords would type differently on the console and
+	# on the lock screen.
+	in_new apk add -q xkeyboard-config
+	kb=$(find "$mnt/etc/keymap" -name '*.bmap.gz' 2>/dev/null | head -n 1)
+	kb=${kb##*/}
+	kb=${kb%%[-.]*}
+	if [ -n "$kb" ] && [ -f "$mnt/usr/share/X11/xkb/symbols/$kb" ]; then
+		sed -i "s/^kb_layout=[^ ]*/kb_layout=$kb/" "$mnt$share/config.sh"
+	fi
+
+	in_new sh "$share/install.sh" --chroot
+	# install.sh added a modprobe blacklist (Hyper-V display). The initramfs keeps its own
+	# copy of /etc/modprobe.d, so build it again.
+	for k in "$mnt"/lib/modules/*; do
+		in_new mkinitfs "${k##*/}"
+	done
+	in_new su -l "$user" -c "sh $share/user.sh" >/dev/null
+}
+
+if [ -z "$ui" ]; then
+	install_all
+	echo
+	echo "Done. Remove the install media, reboot, and log in on tty1 as $user."
+	echo "Settings: $share/config.sh, then: doas sh $share/install.sh && sh $share/user.sh"
+	exit 0
 fi
 
-in_new sh "$share/install.sh" --chroot
-# install.sh added a modprobe blacklist (Hyper-V display). The initramfs keeps its own
-# copy of /etc/modprobe.d, so build it again.
-for k in "$mnt"/lib/modules/*; do
-	in_new mkinitfs "${k##*/}"
-done
-in_new su -l "$user" -c "sh $share/user.sh" >/dev/null
-
-echo
-echo "Done. Remove the install media, reboot, and log in on tty1 as $user."
-echo "Settings: $share/config.sh, then: doas sh $share/install.sh && sh $share/user.sh"
+ask_all
+# The pipe into the progress box hides the exit status: keep it in a file.
+status=/tmp/cervino-install.status
+rm -f "$status"
+(
+	set +e
+	(install_all)
+	echo $? >"$status"
+) 2>&1 | tee "$log" | d --title "Installing Cervino: a few minutes" --progressbox 22 76
+if [ "$(cat "$status" 2>/dev/null)" != 0 ]; then
+	tail -n 40 "$log" >"$log.tail"
+	d --title "Installation failed. Full log: $log" --textbox "$log.tail" 22 76 || true
+	clear
+	exit 1
+fi
+if d --title "Cervino is installed" --yesno "Remove the install media, then restart.\n\nLog in as $user. The desktop starts by itself.\n\nRestart now?" 11 60; then
+	reboot
+fi
+clear
+echo "Cervino is installed. Remove the install media and run: reboot"

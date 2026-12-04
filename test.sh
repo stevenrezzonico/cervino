@@ -19,6 +19,9 @@ sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
 grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
 [ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
+want=Adwaita
+[ ! -f /usr/share/icons/Conflux/index.theme ] || want=Conflux
+grep -q "^icon-theme=$want\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail "icon theme should be $want"
 
 # Light mode: the mode file switches the palette.
 mkdir -p "$t/home/.config/cervino"
@@ -26,6 +29,7 @@ echo light >"$t/home/.config/cervino/mode"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/light"
 grep -q "#E5E5EA" "$t/light/.config/labwc/autostart" || fail "light mode did not apply"
 grep -q "prefer-dark-theme=0" "$t/light/.config/gtk-3.0/settings.ini" || fail "light mode: GTK"
+grep -q "location: top" "$t/light/.config/yambar/config.yml" || fail "bar should default to the top"
 
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"

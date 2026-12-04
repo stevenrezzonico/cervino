@@ -14,6 +14,7 @@
     <item label="Terminal"><action name="Execute" command="foot" /></item>
     <separator />
     <item label="Light / dark"><action name="Execute" command="theme-toggle" /></item>
+    <item label="Bar: top / bottom"><action name="Execute" command="theme-toggle bar" /></item>
     <!-- The same command as Super+L in rc.xml. -->
     <item label="Lock">
       <action name="Execute" command="sh -c 'swaylock -f &amp;&amp; wlopm --off \* &amp;&amp; sleep 1 &amp;&amp; wlopm --on \*'" />

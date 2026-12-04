@@ -3,7 +3,7 @@
 #
 #   sh vm/iso.sh build   build $VM_DIR/cervino.iso in the running test VM (sh vm/vm.sh run)
 #   sh vm/iso.sh test    install from it onto a blank disk without network, boot that, measure
-#   sh vm/iso.sh test uefi   the same, booted through OVMF instead of BIOS
+#   sh vm/iso.sh test uefi   the same, booted through OVMF instead of BIOS ("text": without menus)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 VM_DIR=${VM_DIR:-$HOME/cervino-vm}
@@ -25,10 +25,11 @@ sh /srv/Cervino/iso/build.sh $stock cervino.iso"
 	ls -l "$out"
 	;;
 test)
+	shift
 	[ -f "$VM_DIR/password" ] || (umask 077 && tr -dc a-z0-9 </dev/urandom | head -c 12 >"$VM_DIR/password")
 	rm -f "$VM_DIR/isotest.qcow2"
 	qemu-img create -q -f qcow2 "$VM_DIR/isotest.qcow2" 8G
-	python3 "$here/isotest.py" "$out" "$VM_DIR/isotest.qcow2" "$VM_DIR/password" "$VM_DIR/isotest.png" ${2:+"$2"}
+	python3 "$here/isotest.py" "$out" "$VM_DIR/isotest.qcow2" "$VM_DIR/password" "$VM_DIR/isotest.png" "$@"
 	;;
 *)
 	sed -n '2,6p' "$0" >&2

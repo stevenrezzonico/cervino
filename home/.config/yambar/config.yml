@@ -7,7 +7,7 @@
 icons: &icons "@font_icons@:pixelsize=15"
 
 bar:
-  location: top
+  location: @bar_location@
   height: 28
   spacing: 8
   margin: 16
@@ -16,10 +16,15 @@ bar:
   background: @surface@ff
 
   left:
-    # Launcher button: a click opens fuzzel, the same as Super+Space.
+    # Launcher button: a click opens fuzzel in the corner next to the button, like a
+    # start menu. Super+Space opens it in the centre.
     - label:
         content:
-          string: {text: "\U000F003B", font: *icons, on-click: fuzzel, right-margin: 6}
+          string:
+            text: "\U000F003B"
+            font: *icons
+            right-margin: 6
+            on-click: fuzzel --anchor=@bar_location@-left --x-margin=@pad@ --y-margin=@pad@
 
     # Open windows, the focused one in full colour. A click focuses the window (and brings
     # a minimized one back) through wlrctl. yambar splits the command at spaces and runs no
@@ -37,14 +42,6 @@ bar:
                   text: "{title}"
                   max: 24
                   deco: {underline: {size: 2, color: @accent@ff}}
-
-  center:
-    - clock:
-        date-format: "%a %-d %b"
-        time-format: "%H:%M"
-        content:
-          - string: {text: "{date}", foreground: @muted@ff, right-margin: 8}
-          - string: {text: "{time}"}
 
   right:
     # Bluetooth: a fixed icon. A click opens the menu (bin/bt-menu).
@@ -92,3 +89,12 @@ bar:
               conditions:
                 capacity <= 10: {string: {text: "{capacity}%", foreground: @critical@ff}}
                 capacity <= 20: {string: {text: "{capacity}%", foreground: @warn@ff}}
+
+    # Clock at the far right, where window titles cannot cover it: time, then the date
+    # in numbers.
+    - clock:
+        date-format: "%d/%m/%Y"
+        time-format: "%H:%M"
+        content:
+          - string: {text: "{time}", left-margin: 8, right-margin: 8}
+          - string: {text: "{date}", foreground: @muted@ff}
