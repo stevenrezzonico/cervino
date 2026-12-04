@@ -75,7 +75,7 @@ chmod 755 "$ovl/usr/local/bin/setup-cervino"
 # The stock texts name setup-alpine, which would install plain Alpine. setup-disk copies
 # /etc to the new system; install.sh replaces both files there (system/etc).
 cat >"$ovl/etc/issue" <<'EOS'
-Cervino installer (Alpine Linux, kernel )
+Cervino installer (Alpine Linux, kernel \r)
 Log in as root. There is no password.
 
 EOS
