@@ -129,6 +129,10 @@ qemu = boot("-cdrom", iso, "-boot", "d")
 until(qemu, rb"login: ", 180)
 send(qemu, "root")  # the live root has no password
 until(qemu, rb":~# ", 30)
+# setup-alpine asks for the keyboard only on a real console, not on this serial one.
+# gb keeps letters and digits where us has them, so the typed test password still works.
+send(qemu, "setup-keymap gb gb")
+until(qemu, rb":~# ", 30)
 send(qemu, "setup-cervino")
 until(qemu, rb"Done\. Remove the install media|setup-cervino: ", 1500, ANSWERS)
 until(qemu, rb":~# ", 30)
@@ -145,7 +149,8 @@ time.sleep(70)
 mon(sock, f"screendump {shot} -f png", "sendkey ctrl-alt-f2")
 login(qemu,
       f'(sh {share}/bin/measure.sh; su tester -c "sh {share}/bin/verify.sh"; '
-      "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; echo ISOTEST-END) >/dev/ttyS0 2>&1",
+      "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
+      f"grep ^kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")
 until(qemu, rb"ISOTEST-END", 180)
 keys("poweroff\n")

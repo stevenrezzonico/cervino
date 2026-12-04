@@ -97,7 +97,7 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
@@ -116,13 +116,13 @@ To change the look, edit `theme/palette.sh` and run `user.sh` again.
 
 ### Measured
 
-3 December 2026, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM, virtio-gpu
+4 December 2026, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM, virtio-gpu
 without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Output of `sh vm/accept.sh`, which runs
 `bin/measure.sh` over SSH 60 s after a tty1 login on a fresh install:
 
 ```
 == idle memory (free -m, 'used'; target about 143 MB, acceptable 120-175)
-163 MB used of 1972 MB
+178 MB used of 1972 MB
 
 == resident processes, kernel threads excluded (target about 24)
 27
@@ -130,21 +130,21 @@ acpid bluetoothd crond dbus-daemonx2 dbus-run-sessio gettyx2 init iwd labwc logi
 pipewire-pulse seatd sh sshd sshd-sessionx2 swaybg swayidle syslogd udevd udhcpc wireplumber yambar
 
 == ten largest processes by PSS
-  127.9 MB  labwc
-   37.5 MB  wireplumber
-    8.2 MB  yambar
-    3.4 MB  pipewire
+  127.8 MB  labwc
+   37.3 MB  wireplumber
+    8.3 MB  yambar
+    3.5 MB  pipewire
     2.6 MB  swaybg
-    2.3 MB  sshd-session
+    2.2 MB  sshd-session
     2.0 MB  sshd
     2.0 MB  sshd-session
     1.9 MB  pipewire-pulse
     1.6 MB  udevd
 
 == disk used by the system (target 1.1-1.4 GB)
-/: 1045 MB
+/: 1189 MB
 /boot: 39 MB
-total: 1084 MB
+total: 1228 MB
 
 == never-install packages
 none present
@@ -152,11 +152,12 @@ none present
 
 4 December 2026, same VM, installed from the ISO without network (`sh vm/iso.sh test`),
 with the applications of `packages/apps.list`, BIOS boot and UEFI boot (OVMF): **160 to 180 MB** idle
-(three runs: 160, 160, 180; `sh vm/accept.sh` on the same tree gave 178, so two of four runs are
-above the 175 MB ceiling), **25** processes (two `sh`
+(160, 160 and 180; `sh vm/accept.sh` on the same tree gave 178, so two of four runs are above the
+175 MB ceiling. Within one boot the figure does not move: 168, 167, 168 MB at 60, 180 and 300 s.
+The difference is between boots and is not in any process; its cause is not found), **25** processes (two `sh`
 and one `login` belong to the measurement, one `getty` to the serial console the test
-installs over), **1224 MB** on disk, no never-install package. The listing above predates
-the applications: they add about 140 MB of disk and no process at idle.
+installs over), **1224 MB** on disk (1247 MB with UEFI), no never-install package. The applications add about
+140 MB of disk and no process at idle.
 
 How to read it:
 
@@ -166,7 +167,8 @@ How to read it:
 - **Processes.** 27 counted. Three belong to the measurement (two `sshd-session`, `sh`), which
   leaves 24. Before the owner's cuts it was 29: `install.sh` now drops the gettys on tty3 to tty6
   and the two `logger` processes of seatd and iwd. `crond` and `sshd` are still there.
-- **Disk.** Under the 1.1 GB floor because no firmware, microcode or VA-API driver is installed yet.
+- **Disk.** 1228 MB with the applications, and without firmware, microcode or a VA-API driver: a laptop's
+  hardware list will add to it.
 - `bin/verify.sh` in the VM: 14 checks pass. Brightness and VA-API fail (no such hardware),
   Wi-Fi fails unless the simulated radios are loaded.
 
@@ -225,6 +227,7 @@ sh vm/vm.sh type 'tester\n'      type on the VM keyboard
 sh vm/vm.sh shot /tmp/s.png      screenshot
 sh vm/iso.sh build      build ~/cervino-vm/cervino.iso in the running VM
 sh vm/iso.sh test       install from the ISO onto a blank disk without network, boot it, measure
+sh vm/iso.sh test uefi  the same through UEFI firmware (Ubuntu package ovmf)
 ```
 
 The VM has a sound card, a USB controller for hot-plugged test sticks, and
