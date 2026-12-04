@@ -55,7 +55,8 @@ openssl rsa -in "$work/cervino.rsa" -pubout -out "$tree/cervino.rsa.pub" 2>/dev/
 (cd "$tree/repo/$arch" && apk index -q --rewrite-arch "$arch" -o APKINDEX.tar.gz ./*.apk &&
 	abuild-sign -q -k "$work/cervino.rsa" -p cervino.rsa.pub APKINDEX.tar.gz)
 
-tar -C "$src" --exclude=.git --exclude='*.iso' --exclude=./vm --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
+# ./build.*: this script's own work directory, when OUT.iso is inside the source tree.
+tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
 install -m 755 "$here/install" "$tree/install"
 
 # Without etc/.default_boot_services the live system would start no services.

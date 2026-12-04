@@ -39,16 +39,18 @@ jobs:
           apk add -q xorriso abuild openssl
           # The stock ISO name and checksum live in vm/iso.sh, the local build.
           eval "$(grep -E '^stock(_sha256)?=' vm/iso.sh)"
+          # Outside the checkout: build.sh copies the whole source tree onto the ISO.
+          mkdir /build && cd /build
           wget -q "https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86_64/$stock"
           echo "$stock_sha256  $stock" | sha256sum -c -
-          sh iso/build.sh "$stock" cervino.iso
+          sh "$GITHUB_WORKSPACE/iso/build.sh" "$stock" cervino.iso
           sha256sum cervino.iso | tee cervino.iso.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: cervino-iso
           path: |
-            cervino.iso
-            cervino.iso.sha256
+            /build/cervino.iso
+            /build/cervino.iso.sha256
           retention-days: 14
           compression-level: 0 # packages are already compressed
       - name: Release
@@ -57,5 +59,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           apk add -q github-cli
-          gh release create "$GITHUB_REF_NAME" cervino.iso cervino.iso.sha256 \
+          gh release create "$GITHUB_REF_NAME" /build/cervino.iso /build/cervino.iso.sha256 \
             --repo "$GITHUB_REPOSITORY" --title "Cervino $GITHUB_REF_NAME" --generate-notes
