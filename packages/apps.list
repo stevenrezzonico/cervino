@@ -1,4 +1,5 @@
-# Everyday applications. Each runs only while it is open; none leaves a daemon.
+# Everyday applications. Each runs only while it is open. Mousepad and wdisplays (like
+# Firefox) start the desktop portal over D-Bus, and the portal stays: see docs/DECISIONS.md.
 # Chosen by the owner on 4 December 2026.
 imv                 # image viewer
 mpv                 # video and audio player

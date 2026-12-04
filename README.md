@@ -67,7 +67,9 @@ and the screen turns off 30 seconds later. Suspend locks first.
 
 ## Applications
 
-Installed from `packages/apps.list`; each runs only while it is open.
+Installed from `packages/apps.list`; each runs only while it is open. Firefox, Mousepad and
+wdisplays start the desktop portal over D-Bus the first time, and its three processes stay
+until logout.
 
 | Application | For |
 |---|---|
@@ -152,7 +154,7 @@ none present
 with the applications of `packages/apps.list`: **160 MB** idle, **25** processes (two `sh`
 and one `login` belong to the measurement, one `getty` to the serial console the test
 installs over), **1224 MB** on disk, no never-install package. The listing above predates
-the applications: they add about 140 MB of disk and no process.
+the applications: they add about 140 MB of disk and no process at idle.
 
 How to read it:
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Install from the Cervino ISO in QEMU without network, then boot the disk and measure.
 
-usage: isotest.py ISO DISK PASSWORDFILE SHOT.png
+usage: isotest.py ISO DISK PASSWORDFILE SHOT.png [uefi]
+
+With "uefi" the VM boots through OVMF (Ubuntu package ovmf) instead of SeaBIOS.
 
 The install runs on the ISO's serial console. The installed system has none: there the
 logins are typed through the QEMU monitor and the commands print to ttyS0.
@@ -18,6 +20,13 @@ here = os.path.dirname(os.path.abspath(__file__))
 password = open(pwfile).read().strip()
 sock = disk + ".monitor"
 share = "/usr/local/share/cervino"
+firmware = []
+if sys.argv[5:] == ["uefi"]:
+    nvram = disk + ".vars"  # the boot entries the installer writes must survive the reboot
+    subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", nvram], check=True)
+    firmware = ["-machine", "q35",
+                "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+                "-drive", f"if=pflash,format=raw,file={nvram}"]
 
 # setup-alpine's questions, answered in whatever order they come.
 ANSWERS = [
@@ -46,7 +55,7 @@ ANSWERS = [
 
 def boot(*media):
     return subprocess.Popen(
-        ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "2048", "-smp", "2",
+        ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "2048", "-smp", "2", *firmware,
          "-drive", f"file={disk},if=virtio,format=qcow2", "-nic", "none",
          "-device", "virtio-vga", "-display", "none",
          "-audiodev", "none,id=snd", "-device", "intel-hda", "-device", "hda-duplex,audiodev=snd",

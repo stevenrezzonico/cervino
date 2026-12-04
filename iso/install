@@ -20,14 +20,16 @@ die() { echo "setup-cervino: $*" >&2; exit 1; }
 cp "$media/$key" /etc/apk/keys/
 grep -qxF "$media/repo" /etc/apk/repositories || echo "$media/repo" >>/etc/apk/repositories
 # setup-disk copies the live /etc to the new disk and unmounts it; this file finds it again.
-: >"$marker"
+# A fresh token each run: a disk from an earlier, failed run does not match.
+token=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
+echo "$token" >"$marker"
 
 setup-alpine || die "setup-alpine did not finish; nothing more was done"
 
 found=
 for dev in $(blkid | cut -d: -f1); do
 	mount -o ro "$dev" "$mnt" 2>/dev/null || continue
-	if [ -f "$mnt$marker" ]; then
+	if [ "$(cat "$mnt$marker" 2>/dev/null)" = "$token" ]; then
 		found=$dev
 		break
 	fi
@@ -35,11 +37,25 @@ for dev in $(blkid | cut -d: -f1); do
 done
 [ -n "$found" ] || die "found no disk with a new Alpine system (disk mode must be 'sys'); the desktop was not installed"
 
-unmount() {
+repos=$mnt/etc/apk/repositories
+swapped=
+# finish: runs on every exit, also after a failure. Leaves the new system with Alpine's own
+# repositories and without the ISO's signing key, then unmounts it.
+finish() {
+	if [ -n "$swapped" ]; then
+		if grep -q '^http.*/community' /tmp/repositories.new-system; then
+			cp /tmp/repositories.new-system "$repos"
+		else
+			v=$(cut -d. -f1,2 "$mnt/etc/alpine-release")
+			printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v$v/main" \
+				"https://dl-cdn.alpinelinux.org/alpine/v$v/community" >"$repos"
+		fi
+		rm -f "$mnt/etc/apk/keys/$key"
+	fi
 	# shellcheck disable=SC2046 # one word per mount point
 	umount $(awk '{print $2}' /proc/mounts | grep -E "^$mnt(/|\$)" | sort -r) 2>/dev/null || true
 }
-trap unmount EXIT
+trap finish EXIT
 mount -o remount,rw "$mnt"
 for d in proc sys dev; do mount --bind "/$d" "$mnt/$d"; done
 chroot "$mnt" mount -a # /boot and, on UEFI, /boot/efi
@@ -49,9 +65,9 @@ in_new() { chroot "$mnt" "$@"; }
 echo
 echo "==> Cervino desktop on $found"
 rm "$mnt$marker"
-# The ISO is the only repository until the end of this script.
-repos=$mnt/etc/apk/repositories
+# The ISO is the only repository until this script ends.
 cp "$repos" /tmp/repositories.new-system
+swapped=1
 echo /mnt/repo >"$repos"
 
 login_user() { awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' "$mnt/etc/passwd"; }
@@ -65,19 +81,19 @@ rm -rf "$mnt$share"
 mkdir -p "$mnt$share"
 cp -R "$media/src/." "$mnt$share"
 sed -i "s/^user_name=[^ ]*/user_name=$user/" "$mnt$share/config.sh"
+# The desktop gets the console keymap chosen in setup-alpine (for example ch-fr gives ch),
+# if XKB knows a layout of that name. Otherwise passwords would type differently
+# on the console and on the lock screen.
+in_new apk add -q xkeyboard-config
+layout=$(find "$mnt/etc/keymap" -name '*.bmap.gz' 2>/dev/null | head -n 1)
+layout=${layout##*/}
+layout=${layout%%[-.]*}
+if [ -n "$layout" ] && [ -f "$mnt/usr/share/X11/xkb/symbols/$layout" ]; then
+	sed -i "s/^kb_layout=[^ ]*/kb_layout=$layout/" "$mnt$share/config.sh"
+fi
 
 in_new sh "$share/install.sh" --chroot
 in_new su -l "$user" -c "sh $share/user.sh" >/dev/null
-
-# Leave the system with Alpine's own repositories and without the ISO's signing key.
-if grep -q '^http.*/community' /tmp/repositories.new-system; then
-	cp /tmp/repositories.new-system "$repos"
-else
-	v=$(cut -d. -f1,2 "$mnt/etc/alpine-release")
-	printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v$v/main" \
-		"https://dl-cdn.alpinelinux.org/alpine/v$v/community" >"$repos"
-fi
-rm -f "$mnt/etc/apk/keys/$key"
 
 echo
 echo "Done. Remove the install media, reboot, and log in on tty1 as $user."

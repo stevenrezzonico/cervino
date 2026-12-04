@@ -11,7 +11,7 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
 	pid=$(pgrep -u "$(id -u)" -x yambar | head -n 1)
 	if [ -n "$pid" ]; then
 		for v in XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY; do
-			line=$(tr '\0' '\n' <"/proc/$pid/environ" | grep "^$v=") && export "$line"
+			line=$(tr '\0' '\n' <"/proc/$pid/environ" | grep "^$v=") && export "${line?}"
 		done
 	fi
 fi

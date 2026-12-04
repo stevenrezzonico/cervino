@@ -55,6 +55,8 @@ fi
 if timeout 30 iwctl "$@" station "$dev" connect "$choice" </dev/null >/dev/null 2>&1; then
 	note "Connected to $choice."
 else
-	iwctl known-networks "$choice" forget >/dev/null 2>&1 # do not keep a wrong passphrase
+	# Do not keep a passphrase that was typed just now and failed. A network that was
+	# already known stays known: it may only be out of range.
+	[ $# -eq 0 ] || iwctl known-networks "$choice" forget >/dev/null 2>&1
 	note "Could not connect to $choice."
 fi
