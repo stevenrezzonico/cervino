@@ -42,10 +42,16 @@ bar:
           - string: {text: "{time}"}
 
   right:
-    # Wi-Fi: netlink events only, no polling.
+    # Bluetooth: a fixed icon. A click opens the menu (bin/bt-menu).
+    - label:
+        content:
+          string: {text: "\U000F00AF", font: *icons, foreground: @muted@ff, on-click: bt-menu}
+
+    # Wi-Fi: netlink events only, no polling. A click opens the menu (bin/wifi-menu).
     - network:
         content:
           map:
+            on-click: wifi-menu
             default: {empty: {}}
             conditions:
               name == "@wifi_if@" && ssid != "":

@@ -57,7 +57,9 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Brightness up, down | `brightnessctl`, 5% steps |
 
 The bar lists the open windows on the left; the focused one is underlined. A click on a
-name focuses that window and brings a minimized one back.
+name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
+menu of networks (connect, passphrase, disconnect); a click on the Bluetooth icon opens a
+menu of devices (connect, disconnect, pair, power).
 
 Touchpad: tap to click and natural scrolling. The session locks after 5 minutes idle
 and the screen turns off 30 seconds later. Suspend locks first.
