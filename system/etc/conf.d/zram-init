@@ -1,4 +1,4 @@
-# Installed by AlpineBased install.sh.
+# Installed by Cervino install.sh.
 # One zstd-compressed swap device sized at half of RAM, computed at each boot.
 
 load_on_start=yes

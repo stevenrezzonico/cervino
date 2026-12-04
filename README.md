@@ -1,4 +1,4 @@
-# AlpineBased
+# Cervino
 
 Scripts and configuration that take a fresh Alpine Linux `sys` install on x86_64 to a
 very light Wayland desktop: labwc, yambar, foot, fuzzel, mako, pipewire, iwd.
@@ -10,7 +10,22 @@ and tested in a QEMU virtual machine. Differences from the design document are i
 
 ![Desktop](docs/windows.png)
 
-## Run it
+## Install from the ISO
+
+`sh vm/iso.sh build` makes `cervino.iso`: the stock Alpine 3.24.4 "standard" ISO, boot
+records untouched, plus every package the desktop needs. No network is needed to install.
+
+1. Write the ISO to a USB stick or attach it to a VM, and boot it (BIOS or UEFI).
+2. Log in as `root` (no password on the live system).
+3. Run `setup-cervino`. It runs Alpine's own `setup-alpine`, which asks every question,
+   including which disk to **erase**. Without network, answer `skip` at the mirror question.
+   Choose `sys` as the disk mode, and enter a login name at "Setup a user?".
+4. It then installs the desktop on the new disk. Remove the media, reboot, log in on tty1.
+
+The scripts are kept on the installed system in `/usr/local/share/cervino`. The stock
+`setup-alpine` is still there for a plain Alpine install.
+
+## Run it on an existing Alpine install
 
 On a fresh Alpine install with the community repository enabled:
 
@@ -20,7 +35,7 @@ On a fresh Alpine install with the community repository enabled:
 4. As the login user: `sh user.sh`, then log out and in again.
 
 Both scripts are safe to re-run. `install.sh` copies every file it replaces to
-`/var/backups/alpinebased/<timestamp>/`; `user.sh` copies to `~/.alpinebased-backup/<timestamp>/`.
+`/var/backups/cervino/<timestamp>/`; `user.sh` copies to `~/.cervino-backup/<timestamp>/`.
 
 Wi-Fi: `iwctl station wlan0 scan`, then `iwctl station wlan0 connect <network>`.
 Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
@@ -57,6 +72,8 @@ theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
 bin/                 usb-mount, battery-watch, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
+iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
+iso/install          the installer on the ISO, started by setup-cervino
 vm/                  the QEMU test VM (see below)
 docs/DECISIONS.md    deviations from the design and their reasons
 ```
@@ -161,16 +178,18 @@ After `install.sh` on a fresh `sys` install. "Design" names the part of the desi
 ## Test VM
 
 The VM runs under QEMU with KVM inside WSL2 Ubuntu. Its disk and SSH key live in
-`~/alpinebased-vm` inside WSL, not in this repository.
+`~/cervino-vm` inside WSL, not in this repository.
 
 ```
 sh vm/vm.sh create      unattended Alpine install into a read-only base image
 sh vm/vm.sh reset       back to the fresh install
 sh vm/vm.sh run [gui]   boot (keep this running; gui opens a window)
-sh vm/vm.sh push        copy the repository to /srv/AlpineBased in the VM
+sh vm/vm.sh push        copy the repository to /srv/Cervino in the VM
 sh vm/vm.sh ssh [cmd]   root shell or command
 sh vm/vm.sh type 'tester\n'      type on the VM keyboard
 sh vm/vm.sh shot /tmp/s.png      screenshot
+sh vm/iso.sh build      build ~/cervino-vm/cervino.iso in the running VM
+sh vm/iso.sh test       install from the ISO onto a blank disk without network, boot it, measure
 ```
 
 The VM has a sound card, a USB controller for hot-plugged test sticks, and

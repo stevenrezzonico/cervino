@@ -8,7 +8,7 @@
 # In the VM, verify.sh cannot pass brightness, VA-API or Wi-Fi: there is no such hardware.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-VM_DIR=${VM_DIR:-$HOME/alpinebased-vm}
+VM_DIR=${VM_DIR:-$HOME/cervino-vm}
 vm() { sh "$here/vm.sh" "$@"; }
 wait_ssh() {
 	i=0
@@ -36,19 +36,19 @@ printf 'tester:%s\n' "$password" | vm ssh chpasswd
 step "install.sh --dry-run as the login user: must change nothing"
 vm ssh 'state() { apk info | wc -l; rc-update show -v | grep -c "| .*[a-z]"; ls /etc/doas.d | wc -l; id -nG tester; }
 before=$(state)
-su tester -c "sh /srv/AlpineBased/install.sh --dry-run" >/tmp/dry.log 2>&1; echo "exit $?"
+su tester -c "sh /srv/Cervino/install.sh --dry-run" >/tmp/dry.log 2>&1; echo "exit $?"
 grep -c "would run\|^create\|^replace" /tmp/dry.log | sed "s/$/ planned actions/"
 [ "$before" = "$(state)" ] && echo "state unchanged" || echo "STATE CHANGED"'
 
 step "install.sh, first run"
-vm ssh 'sh /srv/AlpineBased/install.sh >/tmp/run1.log 2>&1; echo "exit $?"; grep "^==>\|^create\|^replace\|^OK:\|added to runlevel\|^install.sh:" /tmp/run1.log'
+vm ssh 'sh /srv/Cervino/install.sh >/tmp/run1.log 2>&1; echo "exit $?"; grep "^==>\|^create\|^replace\|^OK:\|added to runlevel\|^install.sh:" /tmp/run1.log'
 step "install.sh, second run: must only print its headings"
-vm ssh 'sh /srv/AlpineBased/install.sh; echo "exit $?"'
+vm ssh 'sh /srv/Cervino/install.sh; echo "exit $?"'
 
 step "user.sh, first run"
-vm ssh 'su tester -c "sh /srv/AlpineBased/user.sh" | sed "s/^installed.*labwc\/.*svg$/installed (button icon)/" | uniq -c'
+vm ssh 'su tester -c "sh /srv/Cervino/user.sh" | sed "s/^installed.*labwc\/.*svg$/installed (button icon)/" | uniq -c'
 step "user.sh, second run: must print nothing"
-vm ssh 'su tester -c "sh /srv/AlpineBased/user.sh"; echo "exit $?"'
+vm ssh 'su tester -c "sh /srv/Cervino/user.sh"; echo "exit $?"'
 
 step "reboot, log in on tty1, 60 s idle"
 vm ssh reboot
@@ -61,9 +61,9 @@ vm type "$password\\n"
 sleep 70
 
 step "measure.sh (the SSH session adds sshd-session x2 and sh)"
-vm ssh 'sh /srv/AlpineBased/bin/measure.sh; echo "exit $?"'
+vm ssh 'sh /srv/Cervino/bin/measure.sh; echo "exit $?"'
 step "verify.sh"
-vm ssh 'su tester -c "sh /srv/AlpineBased/bin/verify.sh"; echo "exit $?"'
+vm ssh 'su tester -c "sh /srv/Cervino/bin/verify.sh"; echo "exit $?"'
 step "enabled services"
 vm ssh 'rc-update show -v | grep "| .*[a-z]"'
 

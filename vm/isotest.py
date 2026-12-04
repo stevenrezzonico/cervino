@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Install from the Cervino ISO in QEMU without network, then boot the disk and measure.
+
+usage: isotest.py ISO DISK PASSWORDFILE SHOT.png
+
+The install runs on the ISO's serial console. The installed system has none: there the
+logins are typed through the QEMU monitor and the commands print to ttyS0.
+"""
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+
+iso, disk, pwfile, shot = sys.argv[1:5]
+here = os.path.dirname(os.path.abspath(__file__))
+password = open(pwfile).read().strip()
+sock = disk + ".monitor"
+share = "/usr/local/share/cervino"
+
+# setup-alpine's questions, answered in whatever order they come.
+ANSWERS = [
+    (rb"Enter system hostname[^\n]*\] ", "cervino"),
+    (rb"Which one do you want to initialize\?[^\n]*\] ", ""),
+    (rb"Ip address for eth0\?[^\n]*\] ", ""),
+    (rb"manual network configuration\?[^\n]*\] ", ""),
+    (rb"DNS domain name\?[^\n]*\) ", ""),  # asked when no interface uses DHCP
+    (rb"DNS nameserver\(s\)\? ", ""),
+    (rb"New password: ", password),
+    (rb"Retype password: ", password),
+    (rb"Which timezone[^\n]*\] ", ""),
+    (rb"HTTP/FTP proxy URL\?[^\n]*\] ", ""),
+    (rb"Which NTP client to run\?[^\n]*\] ", ""),
+    (rb"Enter mirror number or URL:[^\n]*\] ", "skip"),
+    (rb"Setup a user\?[^\n]*\] ", "tester"),
+    (rb"Full name for user tester[^\n]*\] ", ""),
+    (rb"Enter ssh key or URL for tester[^\n]*\] ", ""),
+    (rb"Which ssh server\?[^\n]*\] ", ""),
+    (rb"Allow root ssh login\?[^\n]*\] ", ""),
+    (rb"Which disk\(s\) would you like to use\?[^\n]*\] ", "vda"),
+    (rb"How would you like to use it\?[^\n]*\] ", "sys"),
+    (rb"Erase the above disk\(s\) and continue\?[^\n]*\] ", "y"),  # the test disk only
+]
+
+
+def boot(*media):
+    return subprocess.Popen(
+        ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", "2048", "-smp", "2",
+         "-drive", f"file={disk},if=virtio,format=qcow2", "-nic", "none",
+         "-device", "virtio-vga", "-display", "none",
+         "-audiodev", "none,id=snd", "-device", "intel-hda", "-device", "hda-duplex,audiodev=snd",
+         "-serial", "stdio", "-monitor", f"unix:{sock},server=on,wait=off", *media],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def mon(*args):
+    subprocess.run([sys.executable, os.path.join(here, "mon.py"), *args], check=True)
+
+
+def keys(text):
+    mon("--type", sock, text)
+
+
+def send(qemu, line):
+    qemu.stdin.write(line.encode() + b"\n")
+    qemu.stdin.flush()
+
+
+def read(qemu, seconds):
+    """Return what the serial port prints within `seconds`, echoing it."""
+    fd = qemu.stdout.fileno()
+    if not select.select([fd], [], [], seconds)[0]:
+        return b""
+    data = os.read(fd, 65536)
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+    return data
+
+
+def until(qemu, pattern, timeout, answers=()):
+    """Read until `pattern`; type the answer to each question that shows up on the way."""
+    buf = b""
+    end = time.time() + timeout
+    while time.time() < end:
+        buf += read(qemu, 1)
+        if re.search(pattern, buf):
+            return
+        for question, answer in answers:
+            m = re.search(question, buf)
+            if m:
+                buf = buf[m.end():]
+                time.sleep(0.5)
+                send(qemu, answer)
+                break
+    qemu.kill()
+    sys.exit(f"\nisotest.py: no {pattern!r} within {timeout}s")
+
+
+def login(qemu, command, marker):
+    """Log in as root on the current tty and run `command`; retry until the system has booted."""
+    for _ in range(12):
+        time.sleep(10)
+        keys("root\n")
+        time.sleep(2)
+        keys(password + "\n")
+        time.sleep(2)
+        keys(command + "\n")
+        buf = b""
+        for _ in range(10):
+            buf += read(qemu, 1)
+            if re.search(marker, buf):
+                return
+    qemu.kill()
+    sys.exit(f"\nisotest.py: {command!r} never printed {marker!r}")
+
+
+# 1. Install, offline.
+qemu = boot("-cdrom", iso, "-boot", "d")
+until(qemu, rb"login: ", 180)
+send(qemu, "root")  # the live root has no password
+until(qemu, rb":~# ", 30)
+send(qemu, "setup-cervino")
+until(qemu, rb"Done\. Remove the install media|setup-cervino: ", 1500, ANSWERS)
+until(qemu, rb":~# ", 30)
+send(qemu, "poweroff")
+qemu.wait(120)
+
+# 2. Boot the disk, log in on tty1 (labwc starts), idle, then measure from tty2.
+qemu = boot()
+time.sleep(30)
+keys("tester\n")
+time.sleep(2)
+keys(password + "\n")
+time.sleep(70)
+mon(sock, f"screendump {shot} -f png", "sendkey ctrl-alt-f2")
+login(qemu,
+      f'(sh {share}/bin/measure.sh; su tester -c "sh {share}/bin/verify.sh"; '
+      "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; echo ISOTEST-END) >/dev/ttyS0 2>&1",
+      rb"== idle memory")
+until(qemu, rb"ISOTEST-END", 180)
+keys("poweroff\n")
+qemu.wait(120)

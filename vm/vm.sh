@@ -1,10 +1,10 @@
 #!/bin/sh
-# Test VM for AlpineBased. Runs inside WSL2 Ubuntu (needs /dev/kvm, qemu-system-x86, python3).
+# Test VM for Cervino. Runs inside WSL2 Ubuntu (needs /dev/kvm, qemu-system-x86, python3).
 #
 #   sh vm/vm.sh create      fetch and verify the ISO if missing, install Alpine into a read-only base image
 #   sh vm/vm.sh reset       throw away the work image; next run starts from the fresh install
 #   sh vm/vm.sh run [gui]   boot the work image in the foreground (gui: window with virtio-gpu)
-#   sh vm/vm.sh push        copy this repository to /srv/AlpineBased in the running VM
+#   sh vm/vm.sh push        copy this repository to /srv/Cervino in the running VM
 #   sh vm/vm.sh ssh [cmd]   root shell or command in the running VM
 #   sh vm/vm.sh stop        power the VM off
 #   sh vm/vm.sh mon|type|shot   QEMU monitor: commands, keyboard input, screenshot
@@ -14,7 +14,7 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-VM_DIR=${VM_DIR:-$HOME/alpinebased-vm}
+VM_DIR=${VM_DIR:-$HOME/cervino-vm}
 base=$VM_DIR/base.qcow2
 work=$VM_DIR/work.qcow2
 key=$VM_DIR/key
@@ -35,7 +35,7 @@ create)
 		"https://dl-cdn.alpinelinux.org/alpine/v${iso_version%.*}/releases/x86_64/${iso##*/}"
 	echo "$iso_sha256  $iso" | sha256sum -c -
 	mkdir -p "$VM_DIR"
-	[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C alpinebased-vm -f "$key"
+	[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C cervino-vm -f "$key"
 	rm -f "$base"
 	qemu-img create -q -f qcow2 "$base" 8G
 	python3 "$here/install.py" "$iso" "$base" "$key.pub" "$here/answers"
@@ -72,9 +72,9 @@ shot)
 	python3 "$here/mon.py" "$VM_DIR/monitor.sock" "screendump $2 -f png"
 	;;
 push)
-	# Copy the repository to /srv/AlpineBased in the running VM.
+	# Copy the repository to /srv/Cervino in the running VM.
 	tar -C "$here/.." --exclude=.git --exclude='*.iso' -cf - . |
-		sh "$0" ssh 'rm -rf /srv/AlpineBased && mkdir /srv/AlpineBased && tar -xf - -C /srv/AlpineBased'
+		sh "$0" ssh 'rm -rf /srv/Cervino && mkdir /srv/Cervino && tar -xf - -C /srv/Cervino'
 	;;
 ssh)
 	shift

@@ -1,4 +1,4 @@
-# AlpineBased session start. No display manager, no elogind.
+# Cervino session start. No display manager, no elogind.
 
 # mkrundir creates a private runtime directory and prints its path.
 [ -n "${XDG_RUNTIME_DIR:-}" ] || export XDG_RUNTIME_DIR="$(mkrundir)"

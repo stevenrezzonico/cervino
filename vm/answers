@@ -3,7 +3,7 @@
 # @SSHKEY@ is replaced with the VM-only public key by install.py.
 
 KEYMAPOPTS="us us"
-HOSTNAMEOPTS=alpinebased
+HOSTNAMEOPTS=cervino
 DEVDOPTS=mdev
 
 INTERFACESOPTS="auto lo

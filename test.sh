@@ -6,7 +6,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 
-for f in install.sh user.sh config.sh theme/*.sh bin/* vm/*.sh home/.profile system/etc/zzz.d/suspend/*; do
+for f in install.sh user.sh config.sh theme/*.sh bin/* vm/*.sh iso/build.sh iso/install home/.profile system/etc/zzz.d/suspend/*; do
 	sh -n "$f" || fail "syntax: $f"
 done
 
@@ -18,7 +18,7 @@ done
 sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
 grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
-[ "$(find "$t/out/.local/share/themes/AlpineBased/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
+[ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
 
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"

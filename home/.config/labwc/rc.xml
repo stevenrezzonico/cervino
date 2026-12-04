@@ -8,7 +8,7 @@
   </core>
 
   <theme>
-    <name>AlpineBased</name>
+    <name>Cervino</name>
     <titlebar>
       <layout>close,iconify,max:</layout>
     </titlebar>

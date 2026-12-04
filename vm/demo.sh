@@ -8,7 +8,7 @@ set -eu
 cat >/tmp/demo-inner.sh <<'EOF'
 sleep 3
 foot sh -c '
-	printf "\n  AlpineBased palette\n\n  "
+	printf "\n  Cervino palette\n\n  "
 	for c in 0 1 2 3 4 5 6 7; do printf "\033[4%sm    " $c; done
 	printf "\033[0m\n  "
 	for c in 0 1 2 3 4 5 6 7; do printf "\033[10%sm    " $c; done

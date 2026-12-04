@@ -11,7 +11,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sh "$here/theme/render.sh" "$tmp"
 
-backup=$HOME/.alpinebased-backup/$(date +%Y%m%d-%H%M%S)
+backup=$HOME/.cervino-backup/$(date +%Y%m%d-%H%M%S)
 (cd "$tmp" && find . -type f) | while read -r f; do
 	f=${f#./}
 	if [ -f "$HOME/$f" ]; then

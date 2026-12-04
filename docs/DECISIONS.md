@@ -33,7 +33,7 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
 
 | Design | Built | Reason |
 |---|---|---|
-| labwc `themerc` | `~/.local/share/themes/AlpineBased/labwc/themerc`, named in `rc.xml` | labwc loads button icons only from a theme directory. The files are rendered, not a theme package. |
+| labwc `themerc` | `~/.local/share/themes/Cervino/labwc/themerc`, named in `rc.xml` | labwc loads button icons only from a theme directory. The files are rendered, not a theme package. |
 | `ok`, `warn`, `critical` are status only | Also used for the three window buttons | Owner asked for round coloured buttons on 3 December 2026. Hover shows a glyph on one button only, and there is no pressed state: labwc supports neither. |
 | foot `[colors]` | `[colors-dark]` | foot 1.27 renamed the section. |
 | foot 16 colours derived from the palette | Magenta, cyan, dim and the bright set are computed by `mix` in `theme/palette.sh` | The palette has no such tokens; mixing existing ones avoids hand-picked colours. |
@@ -44,8 +44,24 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
 | autostart only | Also `~/.config/labwc/shutdown` | Without it, logging out left `wireplumber` and `battery-watch` running, and each login added a copy. |
 | `/etc/network/interfaces` must not manage Wi-Fi | `install.sh` removes `wl*` stanzas and disables `wpa_supplicant` | A laptop installed over Wi-Fi by `setup-alpine` has both. The passphrase must be entered again with `iwctl`. |
 | Super+L starts the locker | Super+L runs `swaylock -f`, then `wlopm --off`, `sleep 1`, `wlopm --on` | See Open risks. The off and on forces a repaint so the lock screen replaces the stale frame. |
+| Bar: clock, Wi-Fi, volume, battery | Also the open windows on the left; a click focuses one. New package `wlrctl` (34 KiB, runs only on a click) | Owner asked for it on 4 December 2026. It is a window list inside the bar, not a dock. Windows are matched by application ID only, because yambar runs the click command without a shell and splits it at spaces. |
 | Process budget about 24 | `install.sh` comments out the gettys on tty3 to tty6 and sets `error_logger=""` for seatd and iwd | Owner chose these two cuts on 3 December 2026. seatd and iwd no longer log to syslog. `crond` and `sshd` stay enabled: the owner did not select them. |
 | Groups: seat, video, audio, wheel, plus iwd and BlueZ | plus `netdev` | iwd's D-Bus policy allows `wheel` and `netdev`. BlueZ's policy allows every local user. |
+
+## Installer ISO
+
+Not in the design document. The owner asked for a bootable installer ISO on 3 December 2026 and
+named the distro Cervino on 4 December 2026.
+
+| Design | Built | Reason |
+|---|---|---|
+| Never touch partitions or the bootloader | `setup-cervino` on the ISO runs `setup-alpine`, which partitions a disk and installs a bootloader | That is what an installer is for. Nothing is written before `setup-alpine`'s own "Erase the above disk(s) and continue?" is answered with yes. `install.sh` itself still touches neither. |
+| Only Alpine's stable main and community | The ISO carries a third, local repository: unmodified packages fetched from v3.24 main and community, indexed and signed with a key made for that build | A local repository needs a signed index. The private key is deleted when the build ends. After the install the new system has only the two official repositories and no ISO key. |
+| `install.sh` runs on a booted system | `install.sh --chroot` | In the installer the new system is not booted: services are enabled but not started, init is not signalled, and the community check is skipped because the ISO is the only repository at that moment. |
+| Check each package name on the target | Done at build time by `apk fetch`, and again by `install.sh` against the ISO | The target has no network. |
+| Hardware list from `lspci` | All `linux-firmware` sets are on the ISO (about 900 MB); `setup-disk` installs only those the loaded drivers ask for | Without them an offline laptop gets no Wi-Fi firmware and can never go online. Cost: the ISO is about 1.6 GB instead of about 0.7 GB. |
+| Built with Alpine's `mkimage` | The stock ISO is remastered with one `xorriso` call that replays its boot records | Far less to maintain; the boot chain stays Alpine's. The index needs `--rewrite-arch`, as `mkimage` does: otherwise apk looks for `noarch` packages in a directory that does not exist. |
+| Settings in `config.sh` | The installer sets only `user_name`, to the first user `setup-alpine` created | `kb_layout`, `hardware`, `wifi_if` and `battery` keep their defaults; edit `/usr/local/share/cervino/config.sh` and run the scripts again. |
 
 ## Open risks
 
@@ -70,5 +86,9 @@ Checked on Alpine 3.24.4 (`linux-lts` 6.18.66) in the QEMU test VM, 3 December 2
   same VM): scan, WPA2 connect as the login user, DHCP by iwd. USB sticks as QEMU `usb-storage` devices:
   vfat, exfat, ntfs3 and ext4 mount with the required options; ext2 is refused; pulling an ext4 stick
   without unmounting cleans up.
+- **Installer ISO: tested only in QEMU with BIOS boot,** on a blank virtio disk, `sys` mode, ext4, no network
+  (`sh vm/iso.sh test`). Not tested: UEFI boot (the build only checks that both boot records are still
+  there), a real USB stick, `crypt` and `lvm` disk modes, a disk that already holds data, and which
+  firmware `setup-disk` picks on a real laptop.
 - **yambar is unmaintained upstream.** Its whole configuration is `home/.config/yambar/config.yml` plus one
   line in labwc's `autostart`.

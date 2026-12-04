@@ -25,7 +25,7 @@ done
 
 # Window buttons: flat circles in the status colours, a darker glyph on hover,
 # grey when the window is inactive. labwc picks them up by file name.
-buttons=$dest/.local/share/themes/AlpineBased/labwc
+buttons=$dest/.local/share/themes/Cervino/labwc
 svg() { # svg FILL [GLYPH-PATH GLYPH-COLOUR]
 	printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'
 	printf '<circle cx="10" cy="10" r="6" fill="#%s"/>' "$1"

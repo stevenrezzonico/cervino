@@ -2,19 +2,26 @@
 # Root part: packages, files under /etc and /usr/local, groups, services.
 # Idempotent: a second run changes nothing. Settings come from config.sh.
 #
-# usage: install.sh [--dry-run]     --dry-run prints what would be done and changes nothing
+# usage: install.sh [--dry-run] [--chroot]
+#   --dry-run  prints what would be done and changes nothing
+#   --chroot   for a system that is not booted (iso/install runs it in a chroot of the new
+#              disk): the repositories are the install media, services are enabled but not
+#              started, and init is not signalled
 #
 # It never touches partitions, the bootloader, the kernel command line or user data.
-# Every file it replaces is first copied to /var/backups/alpinebased/<timestamp>/.
+# Every file it replaces is first copied to /var/backups/cervino/<timestamp>/.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 dry=
-case ${1:-} in
---dry-run) dry=1 ;;
-'') ;;
-*) sed -n '2,8p' "$0" >&2; exit 2 ;;
-esac
+chroot=
+for arg; do
+	case $arg in
+	--dry-run) dry=1 ;;
+	--chroot) chroot=1 ;;
+	*) sed -n '2,12p' "$0" >&2; exit 2 ;;
+	esac
+done
 . "$here/config.sh"
 
 say() { echo "==> $*"; }
@@ -31,7 +38,8 @@ id "$user_name" >/dev/null 2>&1 || die "user '$user_name' does not exist; set us
 
 # --- repositories: stable main and community only ---------------------------
 repos=$(grep -v '^#' /etc/apk/repositories)
-echo "$repos" | grep -q '/community$' || die "enable the community repository in /etc/apk/repositories"
+# The install media has one repository; iso/install writes the real ones afterwards.
+[ -n "$chroot" ] || echo "$repos" | grep -q '/community$' || die "enable the community repository in /etc/apk/repositories"
 ! echo "$repos" | grep -Eq '/(edge|testing)' || die "an edge or testing repository is enabled"
 apk info -e -q linux-lts || echo "warning: linux-lts is not installed; the design expects it. Not changing the kernel."
 
@@ -69,12 +77,24 @@ run apk add $pkgs
 # --- device manager: libinput and wlroots need udev -------------------------
 if ! rc-update show sysinit | awk '{print $1}' | grep -qx udev; then
 	say "device manager"
-	run setup-devd udev
+	if [ -n "$chroot" ]; then
+		# What "setup-devd udev" does, without starting or stopping services.
+		run apk add -q udev-init-scripts-openrc
+		for s in hwdrivers mdev; do
+			run rc-update -q del "$s" sysinit || true
+		done
+		for s in udev udev-trigger udev-settle; do
+			run rc-update -q add "$s" sysinit
+		done
+		run rc-update -q add udev-postmount default
+	else
+		run setup-devd udev
+	fi
 fi
 
 # --- files ------------------------------------------------------------------
 say "files"
-backup=/var/backups/alpinebased/$(date +%Y%m%d-%H%M%S)
+backup=/var/backups/cervino/$(date +%Y%m%d-%H%M%S)
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
@@ -110,7 +130,7 @@ put "$here/bin/battery-watch" /usr/local/bin/battery-watch 755
 # Lid: the stock acpid handler suspends on lid close only on battery.
 handler=/etc/acpi/handler.sh
 stock='power-supply-ac || suspend'
-always='suspend # AlpineBased: lid_suspend_on_ac=yes'
+always='suspend # Cervino: lid_suspend_on_ac=yes'
 if [ -f "$handler" ]; then
 	if [ "$lid_suspend_on_ac" = yes ]; then
 		sed "s/^\t$stock\$/\t$always/" "$handler" >"$tmp"
@@ -144,7 +164,7 @@ done
 sed 's/^tty[3-6]::respawn:/#&/' /etc/inittab >"$tmp"
 if ! cmp -s "$tmp" /etc/inittab; then
 	place /etc/inittab "$(stat -c %a /etc/inittab)"
-	run kill -HUP 1 # init reads inittab again
+	[ -n "$chroot" ] || run kill -HUP 1 # init reads inittab again
 fi
 
 # --- groups -----------------------------------------------------------------
@@ -160,4 +180,4 @@ for s in dbus seatd iwd bluetooth tlp acpid ntpd zram-init; do
 done
 
 say "done"
-echo "Reboot, log in on tty1 as $user_name, and run: sh $here/user.sh"
+[ -n "$chroot" ] || echo "Reboot, log in on tty1 as $user_name, and run: sh $here/user.sh"

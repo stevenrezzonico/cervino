@@ -1,0 +1,84 @@
+#!/bin/sh
+# Cervino installer. Runs as root on the booted install ISO: setup-cervino
+#
+# 1. Alpine's own setup-alpine: it asks every question, including which disk to erase.
+#    Choose "sys" as the disk mode and give a login name when it asks to set up a user.
+# 2. install.sh and user.sh, in a chroot of the new system, with the packages on the ISO.
+# No network is needed. Nothing is written to a disk before setup-alpine's own
+# "Erase the above disk(s) and continue?" question is answered with yes.
+set -eu
+
+media=$(cd "$(dirname "$0")" && pwd)
+share=/usr/local/share/cervino # where the scripts live on the installed system
+key=cervino.rsa.pub
+marker=/etc/cervino-installer
+mnt=/mnt
+die() { echo "setup-cervino: $*" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die "run as root"
+
+# setup-disk installs from the live system's repositories and copies its keys.
+cp "$media/$key" /etc/apk/keys/
+grep -qxF "$media/repo" /etc/apk/repositories || echo "$media/repo" >>/etc/apk/repositories
+# setup-disk copies the live /etc to the new disk and unmounts it; this file finds it again.
+: >"$marker"
+
+setup-alpine || die "setup-alpine did not finish; nothing more was done"
+
+found=
+for dev in $(blkid | cut -d: -f1); do
+	mount -o ro "$dev" "$mnt" 2>/dev/null || continue
+	if [ -f "$mnt$marker" ]; then
+		found=$dev
+		break
+	fi
+	umount "$mnt"
+done
+[ -n "$found" ] || die "found no disk with a new Alpine system (disk mode must be 'sys'); the desktop was not installed"
+
+unmount() {
+	# shellcheck disable=SC2046 # one word per mount point
+	umount $(awk '{print $2}' /proc/mounts | grep -E "^$mnt(/|\$)" | sort -r) 2>/dev/null || true
+}
+trap unmount EXIT
+mount -o remount,rw "$mnt"
+for d in proc sys dev; do mount --bind "/$d" "$mnt/$d"; done
+chroot "$mnt" mount -a # /boot and, on UEFI, /boot/efi
+mount --bind "$media" "$mnt/mnt"
+in_new() { chroot "$mnt" "$@"; }
+
+echo
+echo "==> Cervino desktop on $found"
+rm "$mnt$marker"
+# The ISO is the only repository until the end of this script.
+repos=$mnt/etc/apk/repositories
+cp "$repos" /tmp/repositories.new-system
+echo /mnt/repo >"$repos"
+
+login_user() { awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' "$mnt/etc/passwd"; }
+while [ -z "$(login_user)" ]; do
+	echo "The desktop needs a login user."
+	in_new setup-user -a -g 'audio input video netdev' || true
+done
+user=$(login_user)
+
+rm -rf "$mnt$share"
+mkdir -p "$mnt$share"
+cp -R "$media/src/." "$mnt$share"
+sed -i "s/^user_name=[^ ]*/user_name=$user/" "$mnt$share/config.sh"
+
+in_new sh "$share/install.sh" --chroot
+in_new su -l "$user" -c "sh $share/user.sh" >/dev/null
+
+# Leave the system with Alpine's own repositories and without the ISO's signing key.
+if grep -q '^http.*/community' /tmp/repositories.new-system; then
+	cp /tmp/repositories.new-system "$repos"
+else
+	v=$(cut -d. -f1,2 "$mnt/etc/alpine-release")
+	printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v$v/main" \
+		"https://dl-cdn.alpinelinux.org/alpine/v$v/community" >"$repos"
+fi
+rm -f "$mnt/etc/apk/keys/$key"
+
+echo
+echo "Done. Remove the install media, reboot, and log in on tty1 as $user."
+echo "Settings: $share/config.sh, then: doas sh $share/install.sh && sh $share/user.sh"
