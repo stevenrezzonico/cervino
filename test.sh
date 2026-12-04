@@ -43,4 +43,17 @@ watch 15 Discharging | grep -q '^notify-send .*15%' || fail "battery 15% should 
 [ -z "$(watch 10 Charging)" ] || fail "charging should be silent"
 [ "$(watch 5 Discharging)" = "doas zzz" ] || fail "battery 5% should suspend"
 
+# app-menu: hidden entries are left out, terminal programs get a terminal,
+# and a file in the first directory replaces the same name in the second.
+mkdir "$t/apps1" "$t/apps2"
+printf '[Desktop Entry]\nType=Application\nName=Web & Mail\nExec=web %%U\n' >"$t/apps2/web.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Top\nExec=htop\nTerminal=true\n' >"$t/apps2/top.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Junk\nExec=junk\n' >"$t/apps2/junk.desktop"
+printf '[Desktop Entry]\nHidden=true\n' >"$t/apps1/junk.desktop"
+want='<openbox_pipe_menu>
+<item label="Top"><action name="Execute" command="foot htop" /></item>
+<item label="Web &amp; Mail"><action name="Execute" command="web" /></item>
+</openbox_pipe_menu>'
+[ "$(sh bin/app-menu "$t/apps1" "$t/apps2")" = "$want" ] || fail "app-menu output"
+
 echo "all checks passed"

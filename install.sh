@@ -124,7 +124,7 @@ put() {
 	put "$here/system/$f" "/$f" "$mode"
 done
 put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
-for f in battery-watch wifi-menu bt-menu; do
+for f in battery-watch wifi-menu bt-menu app-menu; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
 [ -n "$dry" ] || udevadm control --reload 2>/dev/null || true # no udevd running yet: rules load at boot

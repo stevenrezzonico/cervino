@@ -16,6 +16,11 @@ bar:
   background: @surface@ff
 
   left:
+    # Launcher button: a click opens fuzzel, the same as Super+Space.
+    - label:
+        content:
+          string: {text: "\U000F003B", font: *icons, on-click: fuzzel, right-margin: 6}
+
     # Open windows, the focused one in full colour. A click focuses the window (and brings
     # a minimized one back) through wlrctl. yambar splits the command at spaces and runs no
     # shell, so the window is matched by application ID only: with two windows of one

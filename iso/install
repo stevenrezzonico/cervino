@@ -93,6 +93,11 @@ if [ -n "$layout" ] && [ -f "$mnt/usr/share/X11/xkb/symbols/$layout" ]; then
 fi
 
 in_new sh "$share/install.sh" --chroot
+# install.sh added a modprobe blacklist (Hyper-V display). The initramfs keeps its own
+# copy of /etc/modprobe.d, so build it again.
+for k in "$mnt"/lib/modules/*; do
+	in_new mkinitfs "${k##*/}"
+done
 in_new su -l "$user" -c "sh $share/user.sh" >/dev/null
 
 echo

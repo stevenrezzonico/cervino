@@ -45,7 +45,8 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 
 | Keys | Action |
 |---|---|
-| Super+Space | Launcher (fuzzel) |
+| Super+Space, or the button at the left of the bar | Launcher (fuzzel) |
+| Right click on the desktop | Menu: applications, web, files, terminal, lock, suspend, log out |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
 | Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
@@ -97,7 +98,7 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino

@@ -21,6 +21,9 @@ window.inactive.title.bg.color: #@surface@
 window.active.label.text.color: #@text@
 window.inactive.label.text.color: #@muted@
 
+menu.items.padding.x: 12
+menu.items.padding.y: 6
+menu.width.min: 180
 menu.border.color: #@border@
 menu.items.bg.color: #@surface@
 menu.items.text.color: #@text@
