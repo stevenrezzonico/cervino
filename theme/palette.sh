@@ -13,6 +13,7 @@ critical=FF453A
 
 on_accent=FFFFFF  # text on the accent colour (selected rows)
 gtk_dark=1        # GTK applications: 1 dark, 0 light
+term_bg=$bg       # terminal background: the desktop colour when dark, white when light
 
 # Light mode: bin/theme-toggle writes "light" into this file and runs user.sh again.
 if [ "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cervino/mode" 2>/dev/null)" = light ]; then
@@ -26,6 +27,7 @@ if [ "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cervino/mode" 2>/dev/null)" = lig
 	warn=FF9F0A
 	critical=FF3B30
 	gtk_dark=0
+	term_bg=FFFFFF
 fi
 
 font_ui=Inter
@@ -58,6 +60,6 @@ br_magenta=$(mix $magenta $text 30)
 br_cyan=$(mix $cyan $text 30)
 
 # Every name a template may use as @name@.
-tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark
+tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg
 	font_ui font_ui_size font_mono font_mono_size font_icons radius pad
 	dim magenta cyan br_red br_green br_yellow br_blue br_magenta br_cyan"
