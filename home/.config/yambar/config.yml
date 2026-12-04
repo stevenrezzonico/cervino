@@ -15,6 +15,24 @@ bar:
   foreground: @text@ff
   background: @surface@ff
 
+  left:
+    # Open windows, the focused one in full colour. A click focuses the window (and brings
+    # a minimized one back) through wlrctl. yambar splits the command at spaces and runs no
+    # shell, so the window is matched by application ID only: with two windows of one
+    # application, the click takes the first.
+    - foreign-toplevel:
+        content:
+          map:
+            on-click: wlrctl toplevel focus app_id:{app-id}
+            margin: 10
+            default: {string: {text: "{app-id}", max: 20, foreground: @muted@ff}}
+            conditions:
+              activated:
+                string:
+                  text: "{app-id}"
+                  max: 20
+                  deco: {underline: {size: 2, color: @accent@ff}}
+
   center:
     - clock:
         date-format: "%a %-d %b"

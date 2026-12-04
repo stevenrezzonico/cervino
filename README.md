@@ -56,6 +56,9 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Microphone mute | `wpctl` on the default source |
 | Brightness up, down | `brightnessctl`, 5% steps |
 
+The bar lists the open windows on the left; the focused one is underlined. A click on a
+name focuses that window and brings a minimized one back.
+
 Touchpad: tap to click and natural scrolling. The session locks after 5 minutes idle
 and the screen turns off 30 seconds later. Suspend locks first.
 

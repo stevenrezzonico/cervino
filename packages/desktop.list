@@ -15,6 +15,7 @@ brightnessctl
 libnotify
 lf
 wlopm
+wlrctl
 
 # Lock: the shadow build is setgid shadow and needs no PAM stack
 swaylock-shadow
