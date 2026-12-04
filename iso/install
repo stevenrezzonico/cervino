@@ -67,7 +67,8 @@ password() {
 }
 disk_info() { # disk_info NAME: "64.0 GB  model"
 	awk '{ printf "%.1f GB", $1 * 512 / 1000000000 }' "/sys/block/$1/size"
-	printf '  %s' "$(cat "/sys/block/$1/device/model" 2>/dev/null | tr -s ' ')"
+	_m=$(tr -s ' ' <"/sys/block/$1/device/model" 2>/dev/null) || _m=
+	[ -z "$_m" ] || printf '  %s' "$_m"
 }
 
 ask_all() {
@@ -156,7 +157,7 @@ EOF
 	echo "$disk" | grep -Eq '^[a-z0-9]+$' || die "unexpected disk name: $disk"
 
 	# The only confirmation before the disk is erased. It defaults to No.
-	d --title "Erase the disk?" --defaultno --yes-label "Erase and install" --no-label "Cancel" --yesno "\
+	d --title "Erase the disk?" --no-collapse --defaultno --yes-label "Erase and install" --no-label "Cancel" --yesno "\
 Keyboard    $layout ($variant)
 Time zone   $zone
 Computer    $host

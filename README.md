@@ -250,8 +250,9 @@ The VM has a sound card, a USB controller for hot-plugged test sticks, and
 ## Icons
 
 The ISO includes the [Conflux icon theme](https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme)
-(GPL-3.0), unmodified, from commit `c1acd9963761d0a13f10eeccb4a4a4f5483aa86d`; that
-repository is its source. `iso/build.sh` downloads it when the ISO is built; it is not part
+(GPL-3.0) from commit `c1acd9963761d0a13f10eeccb4a4a4f5483aa86d`; that repository is its
+source. The icons are unmodified; only the theme directories are kept, not the author's
+work files, previews and scripts. `iso/build.sh` downloads it when the ISO is built; it is not part
 of this repository and not under this repository's licence. Its `LICENSE` and `CREDITS.md`
 are installed with it in `/usr/share/icons/Conflux`. An install without the ISO
 (`install.sh` on plain Alpine) uses Adwaita instead.

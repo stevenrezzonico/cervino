@@ -64,6 +64,8 @@ install -m 755 "$here/install" "$tree/install"
 # Conflux icon theme (GPL-3.0): not an Alpine package, so one pinned commit comes from
 # GitHub, unmodified. Only the theme itself is kept, with its licence and credits;
 # install.sh links it into /usr/share/icons.
+# shortcut: GitHub makes this archive on request and does not promise the same bytes for
+# ever; if the checksum fails with the commit unchanged, check the content and update it.
 conflux=c1acd9963761d0a13f10eeccb4a4a4f5483aa86d
 echo "==> fetch Conflux icons"
 wget -q -O "$work/conflux.tar.gz" "https://github.com/MoshiurRahmanAdib/Conflux-Icon-Theme/archive/$conflux.tar.gz"
