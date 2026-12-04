@@ -2,6 +2,7 @@
 # Application list for labwc's right-click menu (a pipe menu, see menu.xml).
 # Reads the same .desktop files as fuzzel, so a new package shows up at once.
 # Runs only while the menu opens. Arguments: directories to read instead of the defaults.
+[ $# -gt 0 ] || appimage-sync 2>/dev/null || true
 [ $# -gt 0 ] || set -- "${XDG_DATA_HOME:-$HOME/.local/share}/applications" /usr/share/applications
 
 seen=" "

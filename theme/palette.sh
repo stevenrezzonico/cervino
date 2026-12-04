@@ -15,10 +15,12 @@ on_accent=FFFFFF  # text on the accent colour (selected rows)
 gtk_dark=1        # GTK applications: 1 dark, 0 light
 term_bg=$bg       # terminal background: the desktop colour when dark, white when light
 
-# bin/theme-toggle writes these two files and runs user.sh again.
+# Settings (bin/cervino-settings, bin/theme-toggle) write these files and run user.sh again.
 _conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
 bar_location=top  # or bottom
 [ "$(cat "$_conf/bar" 2>/dev/null)" != bottom ] || bar_location=bottom
+pointer_speed=0   # -1 slowest to 1 fastest
+case $(cat "$_conf/pointer" 2>/dev/null) in -1) pointer_speed=-1 ;; -0.5) pointer_speed=-0.5 ;; 0.5) pointer_speed=0.5 ;; 1) pointer_speed=1 ;; esac
 if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
 	bg=E5E5EA
 	surface=F5F5F7
@@ -67,6 +69,6 @@ br_magenta=$(mix $magenta $text 30)
 br_cyan=$(mix $cyan $text 30)
 
 # Every name a template may use as @name@.
-tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg bar_location
+tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg bar_location pointer_speed
 	font_ui font_ui_size font_mono font_mono_size font_icons icon_theme radius pad
 	dim magenta cyan br_red br_green br_yellow br_blue br_magenta br_cyan"

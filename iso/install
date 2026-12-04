@@ -331,8 +331,31 @@ if [ "$(cat "$status" 2>/dev/null)" != 0 ]; then
 	clear
 	exit 1
 fi
-if d --title "Cervino is installed" --yesno "Remove the install media, then restart.\n\nLog in as $user. The desktop starts by itself.\n\nRestart now?" 11 60; then
-	reboot
+if d --title "Cervino is installed" --yesno "Log in as $user. The desktop starts by itself.\n\nRestart now?" 9 60; then
+	# The restart must not boot the install media again. This script is read from the
+	# media, which keeps it mounted: a copy of the last step takes over.
+	cat >/tmp/cervino-restart <<'EOS'
+cd /
+# $1 is a directory on the media: its device and mount point.
+# shellcheck disable=SC2046 # two words
+set -- $(df "$1" | awk 'NR == 2 { print $1, $NF }')
+dev=$1
+clear
+echo "Letting go of the install media..."
+# The kernel modules are read from a file on the media; the loaded ones stay loaded.
+umount -d /.modloop 2>/dev/null || umount -l -d /.modloop 2>/dev/null
+ejected=
+if umount "$2" 2>/dev/null; then
+	case $dev in /dev/sr*) eject "$dev" 2>/dev/null && ejected=1 ;; esac
+fi
+if [ -z "$ejected" ]; then
+	# A USB stick, or a drive that does not open by itself.
+	printf 'Remove the install media, then press Enter to restart. '
+	read -r _
+fi
+reboot
+EOS
+	exec sh /tmp/cervino-restart "$media"
 fi
 clear
 echo "Cervino is installed. Remove the install media and run: reboot"

@@ -24,7 +24,7 @@ bar:
             text: "\U000F003B"
             font: *icons
             right-margin: 6
-            on-click: fuzzel --anchor=@bar_location@-left --x-margin=@pad@ --y-margin=@pad@
+            on-click: launcher --anchor=@bar_location@-left --x-margin=@pad@ --y-margin=@pad@
 
     # Open windows, the focused one in full colour. A click focuses the window (and brings
     # a minimized one back) through wlrctl. yambar splits the command at spaces and runs no
@@ -90,11 +90,11 @@ bar:
                 capacity <= 10: {string: {text: "{capacity}%", foreground: @critical@ff}}
                 capacity <= 20: {string: {text: "{capacity}%", foreground: @warn@ff}}
 
-    # Clock at the far right, where window titles cannot cover it: time, then the date
-    # in numbers.
+    # Clock at the far right, where window titles cannot cover it: the date in numbers,
+    # then the time.
     - clock:
         date-format: "%d/%m/%Y"
         time-format: "%H:%M"
         content:
-          - string: {text: "{time}", left-margin: 8, right-margin: 8}
-          - string: {text: "{date}", foreground: @muted@ff}
+          - string: {text: "{date}", left-margin: 8, right-margin: 8, foreground: @muted@ff}
+          - string: {text: "{time}"}

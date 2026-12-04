@@ -36,19 +36,31 @@ pkgs=$(list $lists)
 # What the stock installer adds and the stock ISO does not carry: kernel, a boot loader
 # for BIOS and for UEFI, disk tools, and the udev service scripts (setup-devd udev).
 installer="alpine-base linux-lts syslinux grub-bios grub-efi dosfstools sfdisk e2fsprogs udev-init-scripts-openrc"
-# All firmware: setup-disk installs only the sets the machine's drivers ask for. It needs
-# linux-firmware-none for a machine that asks for nothing; without it apk installs every set.
-installer="$installer linux-firmware linux-firmware-none"
+# Firmware sets left off the ISO: Qualcomm ARM machines, server network cards, ARM boards,
+# and NVIDIA cards (nouveau). Everything else stays: Wi-Fi, Bluetooth, graphics, sound.
+no_firmware="qcom mellanox qed bnx2x cxgb4 liquidio vxge netronome dpaa2 s5p-mfc amlogic amphion cnm nvidia"
 # The installer's menus. kbd-bkeymaps and tzdata, which they list, are on the stock ISO.
 installer="$installer dialog"
 
 echo "==> fetch packages"
 apk update -q
+# setup-disk installs only the sets the machine's drivers ask for, and skips a set the
+# ISO does not have. It needs linux-firmware-none for a machine that asks for nothing.
+firmware=$(apk search -q linux-firmware- | grep '^linux-firmware-' | sort -u)
+for n in $no_firmware; do
+	echo "$firmware" | grep -qx "linux-firmware-$n" || die "no firmware set '$n' to leave out: check no_firmware"
+	firmware=$(echo "$firmware" | grep -vx "linux-firmware-$n")
+done
+echo "$firmware" | grep -qx linux-firmware-none || die "linux-firmware-none not found"
+installer="$installer $firmware"
 # shellcheck disable=SC2086
 apk fetch -q --recursive -o "$tree/repo/$arch" $pkgs $installer
 for n in $(list "$src/packages/never.list"); do
 	# shellcheck disable=SC2010 # package file names have no odd characters
 	! ls "$tree/repo/$arch" | grep -Eq "^$n-[0-9][^-]*-r[0-9]+\.apk$" || die "'$n' is forbidden and would be on the ISO"
+done
+for n in $no_firmware; do
+	[ -z "$(find "$tree/repo/$arch" -name "linux-firmware-$n-[0-9]*")" ] || die "firmware set '$n' came in as a dependency"
 done
 
 echo "==> sign index"

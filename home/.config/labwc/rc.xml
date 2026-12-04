@@ -19,7 +19,7 @@
 
   <!-- No <default />: every key binding is listed here and in the README. -->
   <keyboard>
-    <keybind key="W-space"><action name="Execute" command="fuzzel" /></keybind>
+    <keybind key="W-space"><action name="Execute" command="launcher" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
     <!-- Lock, then switch the output off and on to force a repaint. In the test VM the
@@ -66,7 +66,12 @@
   </keyboard>
 
   <libinput>
+    <!-- pointerSpeed: the "Mouse speed" setting, -1 (slowest) to 1 (fastest). -->
+    <device category="default">
+      <pointerSpeed>@pointer_speed@</pointerSpeed>
+    </device>
     <device category="touchpad">
+      <pointerSpeed>@pointer_speed@</pointerSpeed>
       <tap>yes</tap>
       <naturalScroll>yes</naturalScroll>
     </device>

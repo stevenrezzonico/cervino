@@ -9,10 +9,7 @@ pipewire-pulse &
 yambar &
 swaybg -c '#@bg@' &
 
-# Lock after 5 minutes, screen off 30 seconds later, back on at activity.
-# /etc/zzz.d/suspend sends SIGUSR1, which fires both timeouts at once.
-swayidle -w \
-	timeout 300 'swaylock -f' \
-	timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' &
+# swayidle: lock when idle, then screen off (bin/idle-lock; the time is a setting).
+idle-lock &
 
 battery-watch /sys/class/power_supply/@battery@ &

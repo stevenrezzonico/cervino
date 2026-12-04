@@ -1,5 +1,5 @@
 #!/bin/sh
-# Switch between the dark and the light palette. Started from the right-click menu.
+# Switch between the dark and the light palette. Started from Settings (bin/cervino-settings).
 # Desktop, bar, menus, launcher, notifications and lock screen change at once;
 # applications that are already open keep their colours until they are started again.
 set -eu
@@ -7,13 +7,15 @@ conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
 src=$(cat "$conf/source") || { notify-send "Theme" "Run user.sh once first."; exit 1; }
 
 # "theme-toggle bar" moves the bar between the top and the bottom edge instead.
+# "theme-toggle apply" switches nothing: it puts changed settings into effect.
 case ${1:-mode} in
 mode) file=mode other=light ;;
 bar) file=bar other=bottom ;;
-*) echo "usage: theme-toggle [bar]" >&2; exit 2 ;;
+apply) file= ;;
+*) echo "usage: theme-toggle [bar|apply]" >&2; exit 2 ;;
 esac
 # The file holds the non-default value, or does not exist.
-if [ -f "$conf/$file" ]; then rm "$conf/$file"; else echo "$other" >"$conf/$file"; fi
+if [ -z "$file" ]; then :; elif [ -f "$conf/$file" ]; then rm "$conf/$file"; else echo "$other" >"$conf/$file"; fi
 
 # shortcut: user.sh keeps a backup of the replaced files on every switch, in
 # ~/.cervino-backup. Give user.sh a no-backup option if that directory grows too large.

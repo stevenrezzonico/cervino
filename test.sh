@@ -30,6 +30,12 @@ HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/light"
 grep -q "#E5E5EA" "$t/light/.config/labwc/autostart" || fail "light mode did not apply"
 grep -q "prefer-dark-theme=0" "$t/light/.config/gtk-3.0/settings.ini" || fail "light mode: GTK"
 grep -q "location: top" "$t/light/.config/yambar/config.yml" || fail "bar should default to the top"
+echo 9 >"$t/home/.config/cervino/pointer" # not a speed the menu offers
+HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/bad"
+grep -q "<pointerSpeed>0</pointerSpeed>" "$t/bad/.config/labwc/rc.xml" || fail "pointer speed: unknown value should give 0"
+echo -0.5 >"$t/home/.config/cervino/pointer"
+HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/slow"
+grep -q "<pointerSpeed>-0.5</pointerSpeed>" "$t/slow/.config/labwc/rc.xml" || fail "pointer speed: -0.5"
 
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"
@@ -66,5 +72,21 @@ want='<openbox_pipe_menu>
 <item label="Web &amp; Mail"><action name="Execute" command="web" /></item>
 </openbox_pipe_menu>'
 [ "$(sh bin/app-menu "$t/apps1" "$t/apps2")" = "$want" ] || fail "app-menu output"
+
+# appimage-sync: an entry per AppImage, made executable; gone when the file is gone;
+# a name with a character the entry could not hold is skipped.
+mkdir -p "$t/ai/Applications"
+echo '#!/bin/sh' >"$t/ai/Applications/My App-1.2-x86_64.AppImage" # a script: Windows file systems call only those executable
+: >"$t/ai/Applications/bad\$name.AppImage"
+HOME=$t/ai XDG_DATA_HOME='' sh bin/appimage-sync
+e="$t/ai/.local/share/applications/appimage-My_App-1.2-x86_64.AppImage.desktop"
+grep -qx 'Name=My App-1.2' "$e" || fail "appimage-sync: name"
+grep -qx "Exec=\"$t/ai/Applications/My App-1.2-x86_64.AppImage\"" "$e" || fail "appimage-sync: exec"
+[ -x "$t/ai/Applications/My App-1.2-x86_64.AppImage" ] || fail "appimage-sync: not made executable"
+[ "$(find "$t/ai/.local/share/applications" -type f | wc -l)" -eq 1 ] || fail "appimage-sync: unsafe name not skipped"
+sh bin/app-menu "$t/ai/.local/share/applications" | grep -q "label=\"My App-1.2\".*command=\"&quot;$t/ai/Applications/My App-1.2-x86_64.AppImage&quot;\"" || fail "app-menu: AppImage entry"
+rm "$t/ai/Applications/My App-1.2-x86_64.AppImage"
+HOME=$t/ai XDG_DATA_HOME='' sh bin/appimage-sync
+[ ! -f "$e" ] || fail "appimage-sync: stale entry kept"
 
 echo "all checks passed"

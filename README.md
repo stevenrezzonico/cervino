@@ -24,8 +24,9 @@ records untouched, plus every package the desktop needs. No network is needed to
    and password, and the disk. Arrow keys and Enter; Esc or Cancel on any screen ends the
    installer with nothing written. The last screen asks whether to **erase** the chosen
    disk; its default is Cancel.
-4. It then installs Alpine and the desktop on that disk, and offers to restart. Remove the
-   media. Log in on the first console as your user; the desktop starts by itself.
+4. It then installs Alpine and the desktop on that disk, and offers to restart. Before
+   the restart it ejects the ISO or CD, so the computer starts from the disk; for a USB
+   stick it asks you to pull it out first. Log in on the first console as your user; the desktop starts by itself.
 
 `setup-cervino --text` skips the menus: Alpine's own `setup-alpine` then asks its questions
 (answer `skip` at the mirror question without network, choose `sys` as the disk mode).
@@ -55,7 +56,7 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Keys | Action |
 |---|---|
 | Super+Space, or the button at the left of the bar | Launcher (fuzzel): type to filter, arrows or the wheel to move. From the button it opens in that corner, like a start menu |
-| Right click on the desktop | Menu: applications, web, files, terminal, light / dark, lock, suspend, log out, restart, power off |
+| Right click on the desktop | Menu: applications, web, files, terminal, settings, lock, suspend, log out, restart, power off |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
 | Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
@@ -68,7 +69,7 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Play/pause, next, previous | `playerctl` on the running player (mpv, Firefox) |
 
 The bar lists the open windows on the left; the focused one is underlined. The clock is at the
-far right: time, then the date in numbers. "Bar: top / bottom" in the right-click menu moves the bar. A click on a
+far right: the date in numbers, then the time. "Settings" (in the launcher and the right-click menu) moves the bar to the bottom. A click on a
 name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
 menu of networks (connect, passphrase, disconnect); a click on the Bluetooth icon opens a
 menu of devices (connect, disconnect, pair, power).
@@ -108,7 +109,7 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
@@ -116,8 +117,8 @@ vm/                  the QEMU test VM (see below)
 docs/DECISIONS.md    deviations from the design and their reasons
 ```
 
-To change the look, edit `theme/palette.sh` and run `user.sh` again. "Light / dark" in the
-right-click menu (`theme-toggle`) switches between the two palettes in that file. Desktop, bar,
+To change the look, edit `theme/palette.sh` and run `user.sh` again. "Appearance" in
+Settings (`theme-toggle`) switches between the two palettes in that file. Desktop, bar,
 menus, launcher and notifications change at once; applications that are already open keep their
 colours until they are started again.
 
@@ -246,6 +247,16 @@ sh vm/iso.sh test uefi  the same through UEFI firmware (Ubuntu package ovmf)
 
 The VM has a sound card, a USB controller for hot-plugged test sticks, and
 `mac80211_hwsim` for simulated Wi-Fi. It has no battery, backlight, lid or GPU.
+
+## AppImages
+
+Put a `*.AppImage` file into `~/Applications`. It appears in the launcher and in the
+right-click application list the next time either opens, and disappears when the file is
+deleted. Use letters, digits, spaces and `. _ + -` in the file name.
+
+Many AppImages will not start: they are built for glibc and Alpine uses musl. `gcompat`
+covers simple programs only. An AppImage is a downloaded program that runs with all your
+rights; `~/Applications` marks every one in it as executable, so put only trusted ones there.
 
 ## Icons
 

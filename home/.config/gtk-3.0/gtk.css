@@ -1,0 +1,43 @@
+/* Template: edit in the repository, then run user.sh.
+ * Some GTK applications draw their own title bar (a "header bar": wdisplays is one), so
+ * labwc's title bar does not apply to them. This gives theirs the same look: flat, the
+ * same colours, three round buttons at the left. */
+
+headerbar,
+.titlebar {
+  min-height: 28px;
+  padding: 0 @pad@px;
+  background: #@surface@;
+  color: #@text@;
+  border: none;
+  border-bottom: 1px solid #@border@;
+  box-shadow: none;
+}
+headerbar:backdrop,
+.titlebar:backdrop {
+  background: #@surface@;
+  color: #@muted@;
+}
+headerbar .title {
+  font-weight: normal;
+}
+
+/* 12 px circles at a 20 px pitch, as in the labwc theme. */
+headerbar button.titlebutton {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0 4px;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  background-image: none;
+}
+headerbar button.titlebutton image {
+  opacity: 0; /* the glyph; the colour says which button it is */
+  margin: -2px;
+}
+headerbar button.titlebutton.close { background-color: #@critical@; }
+headerbar button.titlebutton.minimize { background-color: #@warn@; }
+headerbar button.titlebutton.maximize { background-color: #@ok@; }
+headerbar button.titlebutton:backdrop { background-color: #@border@; }

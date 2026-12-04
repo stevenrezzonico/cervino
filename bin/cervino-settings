@@ -1,0 +1,72 @@
+#!/bin/sh
+# Settings: a fuzzel menu, like the Wi-Fi and Bluetooth menus. Runs only while it is open.
+# Started from the launcher ("Settings") or the right-click menu.
+#
+# Each setting is one small file in ~/.config/cervino that holds the non-default value,
+# or does not exist. To add a setting: a row in the main menu, a case below.
+set -u
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
+tab=$(printf '\t')
+get() { cat "$conf/$1" 2>/dev/null || echo "$2"; } # get FILE DEFAULT
+# pick PROMPT: lines are "label<TAB>action"; shows the labels, prints the chosen action.
+pick() {
+	items=$(cat)
+	printf '%s\n' "$items" | fuzzel --dmenu --with-nth=1 --accept-nth=2 --prompt "$1  " \
+		--lines "$(printf '%s\n' "$items" | wc -l)"
+}
+# choose PROMPT FILE DEFAULT: a list of "label<TAB>value" on standard input; the current
+# value is marked. Stores the chosen value; fails when nothing was chosen.
+choose() {
+	now=$(get "$2" "$3")
+	new=$(awk -F"$tab" -v now="$now" '{ print ($2 == now ? "● " : "   ") $1 "\t" $2 }' | pick "$1") || return 1
+	[ -n "$new" ] || return 1
+	mkdir -p "$conf"
+	if [ "$new" = "$3" ]; then rm -f "$conf/$2"; else echo "$new" >"$conf/$2"; fi
+}
+
+case $(get mode dark) in light) mode=Light ;; *) mode=Dark ;; esac
+case $(get bar top) in bottom) bar=Bottom ;; *) bar=Top ;; esac
+lock=$(get lock 300)
+case $lock in '' | *[!0-9]*) lock=300 ;; esac
+case $(get pointer 0) in -1) speed=Slowest ;; -0.5) speed=Slow ;; 0.5) speed=Fast ;; 1) speed=Fastest ;; *) speed=Normal ;; esac
+
+action=$(pick Settings <<EOF
+Appearance: $mode	mode
+Bar: $bar	bar
+Lock after: $((lock / 60)) min	lock
+Mouse speed: $speed	pointer
+Displays	displays
+Wi-Fi	wifi
+Bluetooth	bluetooth
+EOF
+) || exit 0
+
+case $action in
+mode) exec theme-toggle ;;
+bar) exec theme-toggle bar ;;
+lock)
+	choose "Lock after" lock 300 <<EOF || exit 0
+1 minute	60
+2 minutes	120
+5 minutes	300
+10 minutes	600
+30 minutes	1800
+1 hour	3600
+EOF
+	pkill -x swayidle
+	idle-lock >/dev/null 2>&1 &
+	;;
+pointer)
+	choose "Mouse speed" pointer 0 <<EOF || exit 0
+Slowest	-1
+Slow	-0.5
+Normal	0
+Fast	0.5
+Fastest	1
+EOF
+	exec theme-toggle apply
+	;;
+displays) exec wdisplays ;;
+wifi) exec wifi-menu ;;
+bluetooth) exec bt-menu ;;
+esac

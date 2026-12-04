@@ -7,7 +7,6 @@ blueman
 udisks2
 gvfs
 pulseaudio
-gcompat
 flatpak
 
 # Display managers

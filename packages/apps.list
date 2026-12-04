@@ -17,6 +17,12 @@ playerctl           # media keys
 wlr-randr           # external monitors, command line
 wdisplays           # external monitors, graphical
 
+# AppImages (bin/appimage-sync): gcompat lets programs built for glibc start on musl,
+# fuse is what an AppImage mounts itself with. No process. gcompat was on the never
+# list; the owner allowed it for this on 4 December 2026.
+gcompat
+fuse
+
 # Icons for the GTK applications above (folders, toolbar buttons). Without it they show
 # blank placeholders. A data package: no tool, no process.
 adwaita-icon-theme

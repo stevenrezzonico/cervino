@@ -137,6 +137,8 @@ if "text" in flags:
     until(qemu, rb":~# ", 30)
     send(qemu, "setup-cervino --text")
     until(qemu, rb"Done\. Remove the install media|setup-cervino: ", 1500, ANSWERS)
+    until(qemu, rb":~# ", 30)
+    send(qemu, "poweroff")
 else:
     # The menus, one screen per entry. They redraw only what changed, so the screens
     # cannot be told apart by their text: wait a fixed time after each key instead.
@@ -153,10 +155,18 @@ else:
         qemu.stdin.flush()
         time.sleep(2)
     until(qemu, rb"Restart now|Installation failed|Installation cancelled|setup-cervino: ", 1500)
-    qemu.stdin.write(b"\t\r")  # not now: power off below instead
+    qemu.stdin.write(b"\r")  # restart now: the installer must eject the ISO first
     qemu.stdin.flush()
-until(qemu, rb":~# ", 30)
-send(qemu, "poweroff")
+    # QEMU closes the drive tray again at a reset, so this VM would boot the ISO once
+    # more: only check that the installer could eject, then stop the VM.
+    until(qemu, rb"Letting go of the install media", 60)
+    said = b""
+    for _ in range(8):
+        said += read(qemu, 1)
+    if b"press Enter" in said:
+        qemu.kill()
+        sys.exit("\nisotest.py: the installer could not eject the install media")
+    mon(sock, "quit")
 qemu.wait(120)
 
 # 2. Boot the disk, log in on tty1 (labwc starts), idle, then measure from tty2.
@@ -173,7 +183,7 @@ login(qemu,
       "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
       f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; "
       "ls -ld /usr/share/icons/Conflux /usr/share/icons/Conflux/apps*; ls /usr/share/icons/Conflux; "
-      "grep icon-theme /home/tester/.config/fuzzel/fuzzel.ini; echo ISOTEST-END) >/dev/ttyS0 2>&1",
+      "grep icon-theme /home/tester/.config/fuzzel/fuzzel.ini; ls -l /dev/fuse; apk info -e gcompat fuse; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")
 until(qemu, rb"ISOTEST-END", 180)
 keys("poweroff\n")
