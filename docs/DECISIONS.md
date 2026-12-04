@@ -93,7 +93,10 @@ named the distro Cervino on 4 December 2026.
   vfat, exfat, ntfs3 and ext4 mount with the required options; ext2 is refused; pulling an ext4 stick
   without unmounting cleans up.
 - **Installer ISO: tested only in QEMU,** with BIOS boot and with UEFI boot through OVMF (no Secure Boot), on a
-  blank virtio disk, `sys` mode, ext4, no network (`sh vm/iso.sh test`, `sh vm/iso.sh test uefi`). Not tested:
+  blank virtio disk, `sys` mode, ext4, no network (`sh vm/iso.sh test`, `sh vm/iso.sh test uefi`). One of three
+  UEFI runs printed nothing after the firmware started and timed out; the retry passed and the cause is not
+  known. The test sets a `gb` console keymap first and the desktop then has `XKB_DEFAULT_LAYOUT=gb`; other
+  keymaps are not tried. Not tested:
   Secure Boot, a real USB stick, `crypt` and `lvm` disk modes, a disk that already holds data, and which
   firmware `setup-disk` picks on a real laptop.
 - **yambar is unmaintained upstream.** Its whole configuration is `home/.config/yambar/config.yml` plus one

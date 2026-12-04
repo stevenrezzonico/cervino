@@ -152,8 +152,8 @@ none present
 
 4 December 2026, same VM, installed from the ISO without network (`sh vm/iso.sh test`),
 with the applications of `packages/apps.list`, BIOS boot and UEFI boot (OVMF): **160 to 180 MB** idle
-(160, 160 and 180; `sh vm/accept.sh` on the same tree gave 178, so two of four runs are above the
-175 MB ceiling. Within one boot the figure does not move: 168, 167, 168 MB at 60, 180 and 300 s.
+(160, 160, 164, 171 and 180 over five installs; `sh vm/accept.sh` on the same tree gave 178, so two of
+six runs are above the 175 MB ceiling. Within one boot the figure does not move: 168, 167, 168 MB at 60, 180 and 300 s.
 The difference is between boots and is not in any process; its cause is not found), **25** processes (two `sh`
 and one `login` belong to the measurement, one `getty` to the serial console the test
 installs over), **1224 MB** on disk (1247 MB with UEFI), no never-install package. The applications add about

@@ -148,9 +148,10 @@ keys(password + "\n")
 time.sleep(70)
 mon(sock, f"screendump {shot} -f png", "sendkey ctrl-alt-f2")
 login(qemu,
-      f'(sh {share}/bin/measure.sh; su tester -c "sh {share}/bin/verify.sh"; '
+      # Typed on a gb console with us key codes: no double quote, it is on another key there.
+      f"(sh {share}/bin/measure.sh; su tester -c 'sh {share}/bin/verify.sh'; "
       "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
-      f"grep ^kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; echo ISOTEST-END) >/dev/ttyS0 2>&1",
+      f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")
 until(qemu, rb"ISOTEST-END", 180)
 keys("poweroff\n")
