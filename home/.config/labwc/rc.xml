@@ -52,6 +52,11 @@
       <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" />
     </keybind>
 
+    <!-- Media keys act on whichever player is running (mpv, Firefox). -->
+    <keybind key="XF86AudioPlay"><action name="Execute" command="playerctl play-pause" /></keybind>
+    <keybind key="XF86AudioNext"><action name="Execute" command="playerctl next" /></keybind>
+    <keybind key="XF86AudioPrev"><action name="Execute" command="playerctl previous" /></keybind>
+
     <keybind key="XF86MonBrightnessUp">
       <action name="Execute" command="brightnessctl set +5%" />
     </keybind>

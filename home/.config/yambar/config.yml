@@ -25,12 +25,12 @@ bar:
           map:
             on-click: wlrctl toplevel focus app_id:{app-id}
             margin: 10
-            default: {string: {text: "{app-id}", max: 20, foreground: @muted@ff}}
+            default: {string: {text: "{title}", max: 24, foreground: @muted@ff}}
             conditions:
               activated:
                 string:
-                  text: "{app-id}"
-                  max: 20
+                  text: "{title}"
+                  max: 24
                   deco: {underline: {size: 2, color: @accent@ff}}
 
   center:

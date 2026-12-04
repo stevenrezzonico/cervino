@@ -55,6 +55,7 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Volume up, down, mute | `wpctl` on the default sink, 5% steps, capped at 100% |
 | Microphone mute | `wpctl` on the default source |
 | Brightness up, down | `brightnessctl`, 5% steps |
+| Play/pause, next, previous | `playerctl` on the running player (mpv, Firefox) |
 
 The bar lists the open windows on the left; the focused one is underlined. A click on a
 name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
@@ -63,6 +64,25 @@ menu of devices (connect, disconnect, pair, power).
 
 Touchpad: tap to click and natural scrolling. The session locks after 5 minutes idle
 and the screen turns off 30 seconds later. Suspend locks first.
+
+## Applications
+
+Installed from `packages/apps.list`; each runs only while it is open.
+
+| Application | For |
+|---|---|
+| Firefox | web |
+| PCManFM | files (terminal: `lf`) |
+| mpv | video and audio |
+| imv | images |
+| zathura | PDF |
+| Mousepad | text (terminal: `micro`) |
+| Galculator | calculator |
+| htop | processes |
+| wdisplays | external monitors (terminal: `wlr-randr`) |
+| 7zip, unzip | archives |
+
+More pictures are in [docs/screenshots](docs/screenshots).
 
 ## Layout
 
