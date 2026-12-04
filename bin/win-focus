@@ -1,0 +1,13 @@
+#!/bin/sh
+# win-focus APP_ID TITLE...: focus the window a bar entry stands for (and bring a
+# minimized one back). Started by a click on the entry (yambar config).
+#
+# wlrctl knows windows by application and title only. Two windows of one application are
+# told apart by title; two with the same title too by "not the focused one", so a click
+# on the other entry reaches the other window. Three or more with one title: the first
+# that is not focused.
+app=$1
+shift
+wlrctl toplevel focus "app_id:$app" "title:$*" state:inactive 2>/dev/null ||
+	wlrctl toplevel focus "app_id:$app" "title:$*" 2>/dev/null ||
+	wlrctl toplevel focus "app_id:$app"

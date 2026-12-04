@@ -331,7 +331,7 @@ if [ "$(cat "$status" 2>/dev/null)" != 0 ]; then
 	clear
 	exit 1
 fi
-if d --title "Cervino is installed" --yesno "Log in as $user. The desktop starts by itself.\n\nRestart now?" 9 60; then
+if d --title "Cervino is installed" --yesno "Log in as $user. The desktop starts by itself.\n\nThe install media is ejected before the restart. If the installer comes up again, remove the media and restart.\n\nRestart now?" 13 60; then
 	# The restart must not boot the install media again. This script is read from the
 	# media, which keeps it mounted: a copy of the last step takes over.
 	cat >/tmp/cervino-restart <<'EOS'
@@ -346,6 +346,8 @@ echo "Letting go of the install media..."
 umount -d /.modloop 2>/dev/null || umount -l -d /.modloop 2>/dev/null
 ejected=
 if umount "$2" 2>/dev/null; then
+	# autoclose: otherwise the kernel pulls the tray in again at the next look at the drive.
+	echo 0 >/proc/sys/dev/cdrom/autoclose 2>/dev/null
 	case $dev in /dev/sr*) eject "$dev" 2>/dev/null && ejected=1 ;; esac
 fi
 if [ -z "$ejected" ]; then

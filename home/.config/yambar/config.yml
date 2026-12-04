@@ -6,6 +6,21 @@
 
 icons: &icons "@font_icons@:pixelsize=15"
 
+# The icon of a window in the bar, by application. Others get a plain window.
+win_icon: &win_icon
+  map:
+    default: {string: {text: "\U000F0614", font: *icons, right-margin: 6}}
+    conditions:
+      app-id == "foot": {string: {text: "\U000F018D", font: *icons, right-margin: 6}}
+      app-id == "firefox": {string: {text: "\U000F0239", font: *icons, right-margin: 6}}
+      app-id == "pcmanfm": {string: {text: "\U000F024B", font: *icons, right-margin: 6}}
+      app-id == "org.xfce.mousepad": {string: {text: "\U000F03EB", font: *icons, right-margin: 6}}
+      app-id == "mpv": {string: {text: "\U000F040A", font: *icons, right-margin: 6}}
+      app-id == "imv": {string: {text: "\U000F02E9", font: *icons, right-margin: 6}}
+      app-id == "org.pwmt.zathura": {string: {text: "\U000F0226", font: *icons, right-margin: 6}}
+      app-id == "galculator": {string: {text: "\U000F00EC", font: *icons, right-margin: 6}}
+      app-id == "network.cycles.wdisplays": {string: {text: "\U000F0379", font: *icons, right-margin: 6}}
+
 bar:
   location: @bar_location@
   height: 28
@@ -26,22 +41,28 @@ bar:
             right-margin: 6
             on-click: launcher --anchor=@bar_location@-left --x-margin=@pad@ --y-margin=@pad@
 
-    # Open windows, the focused one in full colour. A click focuses the window (and brings
-    # a minimized one back) through wlrctl. yambar splits the command at spaces and runs no
-    # shell, so the window is matched by application ID only: with two windows of one
-    # application, the click takes the first.
+    # Open windows: an icon for the application and a short title, the focused one in
+    # full colour and underlined. A click focuses that window and brings a minimized one
+    # back (bin/win-focus, which tells two windows of one application apart).
     - foreign-toplevel:
         content:
           map:
-            on-click: wlrctl toplevel focus app_id:{app-id}
-            margin: 10
-            default: {string: {text: "{title}", max: 24, foreground: @muted@ff}}
+            margin: 8
+            default:
+              list:
+                on-click: win-focus {app-id} {title}
+                spacing: 0
+                items:
+                  - *win_icon
+                  - string: {text: "{title}", max: 18, foreground: @muted@ff}
             conditions:
               activated:
-                string:
-                  text: "{title}"
-                  max: 24
+                list:
+                  spacing: 0
                   deco: {underline: {size: 2, color: @accent@ff}}
+                  items:
+                    - *win_icon
+                    - string: {text: "{title}", max: 18}
 
   right:
     # Bluetooth: a fixed icon. A click opens the menu (bin/bt-menu).

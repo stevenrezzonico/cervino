@@ -8,7 +8,14 @@ The end goal is a distro based on Alpine. For now it is install scripts, develop
 and tested in a QEMU virtual machine. Differences from the design document are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
-![Desktop](docs/windows.png)
+![Desktop with a file manager and a terminal](docs/screenshots/30-desktop.png)
+
+| | |
+|---|---|
+| ![Launcher opened from the bar button](docs/screenshots/31-start-menu.png) Launcher, opened from the bar button | ![Settings menu](docs/screenshots/32-settings.png) Settings |
+| ![Light mode](docs/screenshots/33-light.png) Light mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
+
+More in [docs/screenshots](docs/screenshots).
 
 ## Install from the ISO
 
@@ -61,6 +68,8 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Super+Q | Close window |
 | Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
 | Alt+Tab, Alt+Shift+Tab | Window switcher |
+| Super+Left, Super+Right | Window on the left or right half of the screen |
+| Super+Up | Maximize, and back |
 | Print | Screenshot of the screen to `~/Pictures` |
 | Shift+Print | Screenshot of a region to `~/Pictures` |
 | Volume up, down, mute | `wpctl` on the default sink, 5% steps, capped at 100% |
@@ -68,7 +77,8 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 | Brightness up, down | `brightnessctl`, 5% steps |
 | Play/pause, next, previous | `playerctl` on the running player (mpv, Firefox) |
 
-The bar lists the open windows on the left; the focused one is underlined. The clock is at the
+The bar lists the open windows on the left, in the order they were opened, each with an icon
+for its application; the focused one is underlined. The clock is at the
 far right: the date in numbers, then the time. "Settings" (in the launcher and the right-click menu) moves the bar to the bottom. A click on a
 name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
 menu of networks (connect, passphrase, disconnect); a click on the Bluetooth icon opens a
@@ -109,7 +119,7 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, win-focus, measure.sh, verify.sh
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino

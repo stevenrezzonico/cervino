@@ -158,14 +158,18 @@ else:
     qemu.stdin.write(b"\r")  # restart now: the installer must eject the ISO first
     qemu.stdin.flush()
     # QEMU closes the drive tray again at a reset, so this VM would boot the ISO once
-    # more: only check that the installer could eject, then stop the VM.
+    # more: catch the open tray before the reset, then stop the VM.
     until(qemu, rb"Letting go of the install media", 60)
-    said = b""
-    for _ in range(8):
-        said += read(qemu, 1)
-    if b"press Enter" in said:
+    for _ in range(60):
+        drives = subprocess.run([sys.executable, os.path.join(here, "mon.py"), sock, "info block"],
+                                capture_output=True, text=True).stdout
+        if "tray open" in drives:
+            break
+        time.sleep(0.2)
+    else:
         qemu.kill()
-        sys.exit("\nisotest.py: the installer could not eject the install media")
+        sys.exit("\nisotest.py: the installer did not open the drive tray")
+    print("\nisotest.py: tray open after 'Restart now'")
     mon(sock, "quit")
 qemu.wait(120)
 

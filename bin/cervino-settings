@@ -18,7 +18,7 @@ pick() {
 # value is marked. Stores the chosen value; fails when nothing was chosen.
 choose() {
 	now=$(get "$2" "$3")
-	new=$(awk -F"$tab" -v now="$now" '{ print ($2 == now ? "● " : "   ") $1 "\t" $2 }' | pick "$1") || return 1
+	new=$(awk -F"$tab" -v now="$now" '{ print $1 ($2 == now ? "  ●" : "") "\t" $2 }' | pick "$1") || return 1
 	[ -n "$new" ] || return 1
 	mkdir -p "$conf"
 	if [ "$new" = "$3" ]; then rm -f "$conf/$2"; else echo "$new" >"$conf/$2"; fi

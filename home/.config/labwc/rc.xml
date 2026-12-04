@@ -30,6 +30,10 @@
     </keybind>
     <keybind key="A-Tab"><action name="NextWindow" /></keybind>
     <keybind key="A-S-Tab"><action name="PreviousWindow" /></keybind>
+    <!-- Half the screen, or all of it. -->
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left" /></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right" /></keybind>
+    <keybind key="W-Up"><action name="ToggleMaximize" /></keybind>
 
     <!-- Screenshots go to ~/Pictures: full screen, or Shift for a region. -->
     <keybind key="Print">

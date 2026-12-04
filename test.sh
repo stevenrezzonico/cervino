@@ -89,4 +89,13 @@ rm "$t/ai/Applications/My App-1.2-x86_64.AppImage"
 HOME=$t/ai XDG_DATA_HOME='' sh bin/appimage-sync
 [ ! -f "$e" ] || fail "appimage-sync: stale entry kept"
 
+# win-focus: the title reaches wlrctl as one word; without a match it falls back to the
+# application alone.
+printf '#!/bin/sh\necho "$*" >>"%s/wl"\n[ $# -eq 3 ]\n' "$t" >"$t/stub/wlrctl"
+chmod +x "$t/stub/wlrctl"
+PATH="$t/stub:$PATH" sh bin/win-focus foot My two words
+[ "$(cat "$t/wl")" = 'toplevel focus app_id:foot title:My two words state:inactive
+toplevel focus app_id:foot title:My two words
+toplevel focus app_id:foot' ] || fail "win-focus calls"
+
 echo "all checks passed"
