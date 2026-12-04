@@ -61,7 +61,7 @@ install -m 755 "$here/install" "$tree/install"
 
 # Without etc/.default_boot_services the live system would start no services.
 ovl=$work/ovl
-mkdir -p "$ovl/etc" "$ovl/usr/local/bin" "$ovl/root"
+mkdir -p "$ovl/etc" "$ovl/usr/local/bin"
 : >"$ovl/etc/.default_boot_services"
 cat >"$ovl/usr/local/bin/setup-cervino" <<'EOS'
 #!/bin/sh
@@ -72,7 +72,22 @@ echo "setup-cervino: the install media is not mounted under /media" >&2
 exit 1
 EOS
 chmod 755 "$ovl/usr/local/bin/setup-cervino"
-echo 'echo "To install Cervino on this computer, run: setup-cervino"' >"$ovl/root/.profile"
+# The stock texts name setup-alpine, which would install plain Alpine. setup-disk copies
+# /etc to the new system; install.sh replaces both files there (system/etc).
+cat >"$ovl/etc/issue" <<'EOS'
+Cervino installer (Alpine Linux, kernel )
+Log in as root. There is no password.
+
+EOS
+cat >"$ovl/etc/motd" <<'EOS'
+
+To install Cervino on this computer, run:
+
+    setup-cervino
+
+It asks every question first, including which disk to erase.
+
+EOS
 tar -C "$ovl" -czf "$work/cervino.apkovl.tar.gz" .
 
 echo "==> write $out"

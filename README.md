@@ -17,7 +17,8 @@ run's artifacts), and a tag `v*` publishes it as a release. Locally,
 `sh vm/iso.sh build` makes `cervino.iso`: the stock Alpine 3.24.4 "standard" ISO, boot
 records untouched, plus every package the desktop needs. No network is needed to install.
 
-1. Write the ISO to a USB stick or attach it to a VM, and boot it (BIOS or UEFI).
+1. Write the ISO to a USB stick or attach it to a VM, and boot it (BIOS or UEFI). Secure Boot
+   must be off: Alpine's boot loader is not signed. Hyper-V Gen2: VM settings, Security.
 2. Log in as `root` (no password on the live system).
 3. Run `setup-cervino`. It runs Alpine's own `setup-alpine`, which asks every question,
    including which disk to **erase**. Without network, answer `skip` at the mirror question.

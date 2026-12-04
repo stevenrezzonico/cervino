@@ -71,6 +71,7 @@ named the distro Cervino on 4 December 2026.
 | Check each package name on the target | Done at build time by `apk fetch`, and again by `install.sh` against the ISO | The target has no network. |
 | Hardware list from `lspci` | All `linux-firmware` sets are on the ISO (about 900 MB); `setup-disk` installs only those the loaded drivers ask for | Without them an offline laptop gets no Wi-Fi firmware and can never go online. Cost: the ISO is about 1.6 GB instead of about 0.7 GB. |
 | Built with Alpine's `mkimage` | The stock ISO is remastered with one `xorriso` call that replays its boot records | Far less to maintain; the boot chain stays Alpine's. The index needs `--rewrite-arch`, as `mkimage` does: otherwise apk looks for `noarch` packages in a directory that does not exist. |
+| Stock login texts | The ISO has its own `/etc/issue` and `/etc/motd` (name `setup-cervino`, say root has no password); `install.sh` installs `system/etc/issue` and `system/etc/motd` | The stock texts told people to run `setup-alpine`, which installs plain Alpine. `setup-disk` copies `/etc` to the new disk, so the installed system needs its own two files; on an existing install the originals go to the backup directory. |
 | Settings in `config.sh` | The installer sets `user_name` to the first user `setup-alpine` created, and `kb_layout` to the console keymap chosen there when an XKB layout of that name exists | `hardware`, `wifi_if` and `battery` keep their defaults; edit `/usr/local/share/cervino/config.sh` and run the scripts again. |
 
 ## Open risks
