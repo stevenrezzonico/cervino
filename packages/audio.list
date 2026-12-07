@@ -1,4 +1,4 @@
-# Audio: started from labwc's autostart, volume through wpctl
+# Audio: started from the session's autostart, volume through wpctl
 pipewire
 wireplumber
 pipewire-pulse

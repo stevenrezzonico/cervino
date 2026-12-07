@@ -5,5 +5,10 @@
 
 # tty1 only: other ttys stay plain shells, which is also the way out of a broken session.
 if [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
-	exec dbus-run-session labwc
+	# The keyboard layout and what GTK must not start. cervino-wm runs autostart when it is
+	# up and shutdown when it ends.
+	set -a
+	. "$HOME/.config/cervino/environment"
+	set +a
+	exec dbus-run-session cervino-wm -s "sh $HOME/.config/cervino/autostart" -e "sh $HOME/.config/cervino/shutdown"
 fi

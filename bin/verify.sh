@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check the running desktop. Run as the login user while the labwc session is up,
+# Check the running desktop. Run as the login user while the session is up,
 # from a terminal in the session or over SSH. Prints PASS or FAIL per check and
 # exits non-zero if any check failed.
 set -u
@@ -39,7 +39,7 @@ wait_for() {
 }
 session_call() { dbus-send --session --print-reply --reply-timeout=5000 --dest="$1" "$2" "$3"; }
 
-check "session bus" "no D-Bus session bus; was labwc started by dbus-run-session?" \
+check "session bus" "no D-Bus session bus; was cervino-wm started by dbus-run-session?" \
 	session_call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames
 check "runtime directory" "XDG_RUNTIME_DIR is not a directory owned by you" \
 	test -d "${XDG_RUNTIME_DIR:-/nonexistent}" -a -O "${XDG_RUNTIME_DIR:-/nonexistent}"

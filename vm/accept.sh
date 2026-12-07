@@ -46,7 +46,7 @@ step "install.sh, second run: must only print its headings"
 vm ssh 'sh /srv/Cervino/install.sh; echo "exit $?"'
 
 step "user.sh, first run"
-vm ssh 'su tester -c "sh /srv/Cervino/user.sh" | sed "s/^installed.*labwc\/.*svg$/installed (button icon)/" | uniq -c'
+vm ssh 'su tester -c "sh /srv/Cervino/user.sh" | uniq -c'
 step "user.sh, second run: must print nothing"
 vm ssh 'su tester -c "sh /srv/Cervino/user.sh"; echo "exit $?"'
 

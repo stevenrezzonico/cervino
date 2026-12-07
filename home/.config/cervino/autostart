@@ -1,4 +1,5 @@
 # Template: edit in the repository, then run user.sh.
+# Run by cervino-wm when it is up (.profile names this file).
 # Exactly these resident processes and nothing else. mako and the portal are
 # D-Bus activated; do not add them here.
 

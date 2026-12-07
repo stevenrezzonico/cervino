@@ -1,5 +1,8 @@
 # Compositor and bar (resident)
-labwc
+# cervino-wm (src/) is compiled against these three, and uses seatd (base.list)
+wlroots0.20
+libxkbcommon
+libinput-libs
 swayidle
 # cervino-bar (src/) is compiled against these; foot, GTK and Firefox need them too
 fcft

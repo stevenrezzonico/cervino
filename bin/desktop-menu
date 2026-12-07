@@ -1,0 +1,17 @@
+#!/bin/sh
+# The menu of a right click on the desktop (cervino-wm starts it: "menu" in wm.conf).
+choice=$(printf '%s\n' Applications Web Files Terminal Settings Lock Suspend "Log out" Restart "Power off" |
+	fuzzel --dmenu --lines 10 --width 18) || exit 0
+case $choice in
+Applications) exec launcher ;;
+Web) exec firefox ;;
+Files) exec pcmanfm ;;
+Terminal) exec foot ;;
+Settings) exec cervino-settings ;;
+# The same command as Super+L in wm.conf.
+Lock) swaylock -f && wlopm --off \* && sleep 1 && wlopm --on \* ;;
+Suspend) exec doas zzz ;;
+"Log out") exec pkill -x cervino-wm ;;
+Restart) exec doas reboot ;;
+"Power off") exec doas poweroff ;;
+esac

@@ -29,6 +29,7 @@ jobs:
           apk add -q $(sed 's/#.*//' src/build.list)
           sh src/build.sh cervino-bar /tmp/cervino-bar
           sh src/build.sh cervino-apps /tmp/cervino-apps
+          sh src/build.sh cervino-wm /tmp/cervino-wm
 
   iso:
     needs: check

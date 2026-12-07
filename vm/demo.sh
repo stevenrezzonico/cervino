@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs inside the VM as the login user: start labwc on a headless output, open a
+# Runs inside the VM as the login user: start cervino-wm on a headless output, open a
 # terminal, the launcher and a notification, and save screenshots to /tmp/demo.png
 # (with launcher) and /tmp/demo-windows.png (without).
 # Shows the palette applied without needing a seat, a GPU or a keyboard.
@@ -26,11 +26,11 @@ grim /tmp/demo-windows.png
 fuzzel &
 sleep 3
 grim /tmp/demo.png
-labwc --exit
+pkill -x cervino-wm
 EOF
 
 XDG_RUNTIME_DIR=$(mkrundir)
 export XDG_RUNTIME_DIR
 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-	dbus-run-session labwc -s 'sh /tmp/demo-inner.sh' >/tmp/demo-labwc.log 2>&1 || true
+	dbus-run-session cervino-wm -s 'sh /tmp/demo-inner.sh' >/tmp/demo-wm.log 2>&1 || true
 ls -l /tmp/demo.png

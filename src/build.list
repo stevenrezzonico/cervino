@@ -1,4 +1,8 @@
-# What compiling src/cervino-bar.c and src/cervino-apps.c needs. Added for the build and removed after it.
+# What compiling src/cervino-bar.c, src/cervino-apps.c and src/cervino-wm.c needs. Added for the build and
+# removed after it. wlroots0.20-dev brings elogind-dev (headers only; the owner allowed it, see DECISIONS).
+wlroots0.20-dev
+libxkbcommon-dev
+libinput-dev
 build-base
 fcft-dev
 pixman-dev

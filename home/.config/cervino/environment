@@ -1,3 +1,4 @@
+# Read by .profile before the compositor starts.
 XKB_DEFAULT_LAYOUT=@kb_layout@
 # No screen reader is installed, so GTK must not start the accessibility bus: it would
 # leave three processes behind after the first GTK application. See docs/DECISIONS.md.

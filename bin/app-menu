@@ -1,5 +1,5 @@
 #!/bin/sh
-# Application list for labwc's right-click menu (a pipe menu, see menu.xml) and, with
+# Application list as an openbox pipe menu (no longer used by the desktop) and, with
 # --list, for the application grid (src/cervino-apps.c): name, command, icon name, with
 # tabs between.
 # Reads the same .desktop files as fuzzel, so a new package shows up at once.

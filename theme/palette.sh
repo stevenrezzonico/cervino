@@ -18,8 +18,8 @@ term_bg=$bg       # terminal background: the desktop colour when dark, white whe
 
 # Settings (bin/cervino-settings, bin/theme-toggle) write these files and run user.sh again.
 _conf=${XDG_CONFIG_HOME:-$HOME/.config}/cervino
-bar_location=top  # or bottom
-[ "$(cat "$_conf/bar" 2>/dev/null)" != bottom ] || bar_location=bottom
+bar_location=bottom  # or top
+[ "$(cat "$_conf/bar" 2>/dev/null)" != top ] || bar_location=top
 pointer_speed=0   # -1 slowest to 1 fastest
 case $(cat "$_conf/pointer" 2>/dev/null) in -1) pointer_speed=-1 ;; -0.5) pointer_speed=-0.5 ;; 0.5) pointer_speed=0.5 ;; 1) pointer_speed=1 ;; esac
 if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then

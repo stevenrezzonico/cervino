@@ -18,7 +18,8 @@ done
 sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
 grep -q "^bg $bg\$" "$t/out/.config/cervino/bar.conf" || fail "render did not apply bg"
-[ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
+grep -q "^close $critical\$" "$t/out/.config/cervino/wm.conf" || fail "title bar: close button colour"
+grep -q "^bind W-l swaylock -f " "$t/out/.config/cervino/wm.conf" || fail "the lock key"
 grep -q "^Inherits=WhiteSur-dark," "$t/out/.local/share/icons/Cervino/index.theme" || fail "icon theme, dark"
 
 # Light mode: the mode file switches the palette.
@@ -27,13 +28,13 @@ echo light >"$t/home/.config/cervino/mode"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/light"
 grep -q "^bg E5E5EA\$" "$t/light/.config/cervino/bar.conf" || fail "light mode did not apply"
 grep -q "prefer-dark-theme=0" "$t/light/.config/gtk-3.0/settings.ini" || fail "light mode: GTK"
-grep -q "^location top\$" "$t/light/.config/cervino/bar.conf" || fail "bar should default to the top"
+grep -q "^location bottom$" "$t/light/.config/cervino/bar.conf" || fail "bar should default to the bottom"
 echo 9 >"$t/home/.config/cervino/pointer" # not a speed the menu offers
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/bad"
-grep -q "<pointerSpeed>0</pointerSpeed>" "$t/bad/.config/labwc/rc.xml" || fail "pointer speed: unknown value should give 0"
+grep -q "^pointer_speed 0\$" "$t/bad/.config/cervino/wm.conf" || fail "pointer speed: unknown value should give 0"
 echo -0.5 >"$t/home/.config/cervino/pointer"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/slow"
-grep -q "<pointerSpeed>-0.5</pointerSpeed>" "$t/slow/.config/labwc/rc.xml" || fail "pointer speed: -0.5"
+grep -q "^pointer_speed -0.5\$" "$t/slow/.config/cervino/wm.conf" || fail "pointer speed: -0.5"
 
 # The other settings: each file changes its line (light mode is still on here).
 c=$t/home/.config/cervino
@@ -53,13 +54,13 @@ grep -q "^font_size 13\$" "$s/cervino/bar.conf" || fail "text size: large"
 grep -q "^font Nimbus Sans\$" "$s/cervino/bar.conf" || fail "font: Nimbus Sans"
 grep -q "^time %I:%M %p\$" "$s/cervino/bar.conf" || fail "clock: 12 hours"
 grep -q "^date %Y-%m-%d\$" "$s/cervino/bar.conf" || fail "date: iso"
-grep -q "<tap>no</tap>" "$s/labwc/rc.xml" || fail "touchpad: tap off"
-grep -q "<naturalScroll>yes</naturalScroll>" "$s/labwc/rc.xml" || fail "touchpad: natural scrolling stays on"
+grep -q "^tap no\$" "$s/cervino/wm.conf" || fail "touchpad: tap off"
+grep -q "^natural yes\$" "$s/cervino/wm.conf" || fail "touchpad: natural scrolling stays on"
 grep -q "^invisible=1\$" "$s/mako/config" || fail "do not disturb"
-grep -q "^XKB_DEFAULT_LAYOUT=de\$" "$s/labwc/environment" || fail "keyboard layout: de"
+grep -q "^XKB_DEFAULT_LAYOUT=de\$" "$s/cervino/environment" || fail "keyboard layout: de"
 echo 'us;reboot' >"$c/layout" # not a layout name
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/set2"
-grep -q "^XKB_DEFAULT_LAYOUT=$(. ./config.sh; echo "$kb_layout")\$" "$t/set2/.config/labwc/environment" || fail "keyboard layout: a bad value should give config.sh's"
+grep -q "^XKB_DEFAULT_LAYOUT=$(. ./config.sh; echo "$kb_layout")\$" "$t/set2/.config/cervino/environment" || fail "keyboard layout: a bad value should give config.sh's"
 
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"

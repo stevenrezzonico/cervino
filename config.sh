@@ -3,7 +3,7 @@
 # Time zone and console keymap are not here: setup-alpine already set them.
 
 user_name=tester          # login user; must exist
-kb_layout=us              # XKB layout for labwc
+kb_layout=us              # XKB layout
 lid_suspend_on_ac=no      # no = Alpine's stock acpid behaviour: lid suspends on battery only
 hardware=vm               # selects packages/hw-<hardware>.list
 wifi_if=wlan0             # interface the bar shows

@@ -173,7 +173,7 @@ else:
     mon(sock, "quit")
 qemu.wait(120)
 
-# 2. Boot the disk, log in on tty1 (labwc starts), idle, then measure from tty2.
+# 2. Boot the disk, log in on tty1 (cervino-wm starts), idle, then measure from tty2.
 qemu = boot()
 time.sleep(30)
 keys("tester\n")
@@ -185,7 +185,7 @@ login(qemu,
       # Typed on a gb console with us key codes: no double quote, it is on another key there.
       f"(sh {share}/bin/measure.sh; su tester -c 'sh {share}/bin/verify.sh'; "
       "cat /etc/apk/repositories; ls /etc/apk/keys /etc/cervino-installer; "
-      f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/labwc/environment; "
+      f"grep kb_layout= {share}/config.sh; grep XKB /home/tester/.config/cervino/environment; "
       "ls /usr/share/icons; du -sm /usr/share/icons; "
       "grep icon-theme /home/tester/.config/fuzzel/fuzzel.ini; ls -l /dev/fuse; apk info -e gcompat fuse; echo ISOTEST-END) >/dev/ttyS0 2>&1",
       rb"== idle memory")

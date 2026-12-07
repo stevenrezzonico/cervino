@@ -10,7 +10,7 @@ src=$(cat "$conf/source") || { notify-send "Theme" "Run user.sh once first."; ex
 # "theme-toggle apply" switches nothing: it puts changed settings into effect.
 case ${1:-mode} in
 mode) file=mode other=light ;;
-bar) file=bar other=bottom ;;
+bar) file=bar other=top ;;
 apply) file= ;;
 *) echo "usage: theme-toggle [bar|apply]" >&2; exit 2 ;;
 esac
@@ -21,7 +21,7 @@ if [ -z "$file" ]; then :; elif [ -f "$conf/$file" ]; then rm "$conf/$file"; els
 # ~/.cervino-backup. Give user.sh a no-backup option if that directory grows too large.
 sh "$src/user.sh" >/dev/null
 
-labwc --reconfigure
+pkill -HUP -x cervino-wm || true # reads wm.conf again
 pkill -x cervino-bar || true
 cervino-bar >/dev/null 2>&1 &
 # pidof, not "pgrep -x": busybox compares that with argv[0], and D-Bus starts /usr/bin/mako.

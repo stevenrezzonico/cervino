@@ -73,6 +73,11 @@ for n in $never; do
 done
 # shellcheck disable=SC2086
 run apk add $pkgs
+# An install from before our own compositor (src/cervino-wm.c): labwc goes, and Xwayland with it.
+if echo "$installed" | grep -qx labwc; then
+	run apk del labwc
+	echo "labwc is gone: run user.sh as the login user BEFORE the next login on tty1 (the old ~/.profile starts labwc)"
+fi
 
 # --- device manager: libinput and wlroots need udev -------------------------
 if ! rc-update show sysinit | awk '{print $1}' | grep -qx udev; then
@@ -124,14 +129,14 @@ put() {
 	put "$here/system/$f" "/$f" "$mode"
 done
 put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
-for f in battery-watch wifi-menu bt-menu sound-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher; do
+for f in battery-watch wifi-menu bt-menu sound-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher desktop-menu; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
-# The bar and the application grid are C programs of our own (src/). The ISO carries
+# The compositor, the bar and the application grid are C programs of our own (src/). The ISO carries
 # them compiled (iso/build.sh); without that they are compiled here, and the compiler
 # removed again.
 compile=
-for p in cervino-bar cervino-apps; do
+for p in cervino-bar cervino-apps cervino-wm; do
 	if [ -f "$here/prebuilt/$p" ]; then
 		cp "$here/prebuilt/$p" "$tmp"
 		place "/usr/local/bin/$p" 755

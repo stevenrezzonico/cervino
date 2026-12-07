@@ -16,7 +16,7 @@ lightdm
 greetd
 ly
 
-# Compositors other than labwc
+# Compositors other than our own (src/cervino-wm.c)
 sway
 wayfire
 weston

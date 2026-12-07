@@ -1065,7 +1065,7 @@ static void bg_configure(void *data, struct zwlr_layer_surface_v1 *l, uint32_t s
 	wp_viewport_set_destination(o->bg_viewport, (int32_t)w, (int32_t)h);
 	wl_surface_commit(o->bg);
 	if (pic)
-		wl_buffer_destroy(pic); /* labwc has its copy by now, as with swaybg */
+		wl_buffer_destroy(pic); /* the compositor has its copy by now, as with swaybg */
 }
 static void bg_closed(void *data, struct zwlr_layer_surface_v1 *l)
 {
@@ -1081,7 +1081,7 @@ static void bg_create(struct output *o)
 		return;
 	o->bg = wl_compositor_create_surface(compositor);
 	struct wl_region *none = wl_compositor_create_region(compositor);
-	wl_surface_set_input_region(o->bg, none); /* clicks on the desktop go to labwc's menu */
+	wl_surface_set_input_region(o->bg, none); /* clicks on the desktop go to the compositor: a right click opens the menu */
 	wl_region_destroy(none);
 	o->bg_viewport = wp_viewporter_get_viewport(viewporter, o->bg);
 	o->bg_layer = zwlr_layer_shell_v1_get_layer_surface(shell, o->bg, o->wl,
@@ -1290,7 +1290,7 @@ int main(int argc, char **argv)
 
 	display = wl_display_connect(NULL);
 	if (!display)
-		die("no Wayland display; start it from labwc's autostart");
+		die("no Wayland display; start it from the session's autostart");
 	struct wl_registry *registry = wl_display_get_registry(display);
 	wl_registry_add_listener(registry, &registry_listener, NULL);
 	wl_display_roundtrip(display);
@@ -1322,7 +1322,7 @@ int main(int argc, char **argv)
 		} else {
 			wl_display_cancel_read(display);
 			if (fds[0].revents & (POLLERR | POLLHUP))
-				break; /* labwc is gone */
+				break; /* the compositor is gone */
 		}
 		if (wl_display_dispatch_pending(display) < 0)
 			break;

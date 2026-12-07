@@ -165,7 +165,7 @@ scrollbar slider {
 
 /* ---- header bars ----
  * Some GTK applications draw their own title bar (a "header bar": wdisplays is one), so
- * labwc's title bar does not apply to them. This gives theirs the same look: flat, the
+ * the compositor's title bar does not apply to them. This gives theirs the same look: flat, the
  * same colours, three round buttons at the left. */
 
 headerbar,
@@ -187,7 +187,7 @@ headerbar .title {
   font-weight: normal;
 }
 
-/* 12 px circles at a 20 px pitch, as in the labwc theme. */
+/* 12 px circles at a 20 px pitch, as on the compositor's title bars. */
 headerbar button.titlebutton {
   min-width: 12px;
   min-height: 12px;

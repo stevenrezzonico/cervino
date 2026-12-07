@@ -85,7 +85,7 @@ Wi-Fi and Bluetooth: click their icons in the bar. In a terminal: `iwctl station
 
 The bar lists the open windows on the left, in the order they were opened, each with an icon
 for its application; the focused one is underlined. The clock is at the
-far right: the date in numbers, then the time. "Settings" (in the launcher and the right-click menu) moves the bar to the bottom. A click on a
+far right: the date in numbers, then the time. "Settings" (in the launcher and the right-click menu) moves the bar from the bottom of the screen to the top. A click on a
 name focuses that window and brings a minimized one back; a click on the focused one minimizes
 it, and a middle click closes it. A click on the Wi-Fi icon opens a
 menu of networks (connect, passphrase, disconnect, forget, Wi-Fi off and on); a click on the
@@ -102,7 +102,7 @@ Settings is a menu, with one small file per setting in `~/.config/cervino`:
 | Accent colour | blue, purple, pink, orange, green, graphite |
 | Background | plain colour, or a PNG or JPEG from `~/Pictures` (scaled to cover the screen) |
 | Font, Text size | Inter or Nimbus Sans (like Helvetica); small, normal, large |
-| Bar | top, bottom |
+| Bar | bottom, top |
 | Clock, Date | 24 or 12 hours; day/month/year, month/day/year, year-month-day |
 | Lock after, Screen off | 1 minute to 1 hour; 30 seconds to 15 minutes after the lock, or never |
 | Notifications | on, or "Do not disturb" (critical ones, such as low battery, still show) |

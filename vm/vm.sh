@@ -56,7 +56,8 @@ run)
 		-audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
 		-device qemu-xhci \
 		-serial "file:$VM_DIR/serial.log" \
-		-monitor "unix:$VM_DIR/monitor.sock,server=on,wait=off"
+		-monitor "unix:$VM_DIR/monitor.sock,server=on,wait=off" \
+		-qmp "unix:$VM_DIR/qmp.sock,server=on,wait=off" # for pointer input at a place (input-send-event)
 	;;
 mon)
 	# Send QEMU monitor commands, one per argument: sh vm/vm.sh mon 'info usb'

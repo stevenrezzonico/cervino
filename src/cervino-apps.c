@@ -578,7 +578,7 @@ static const struct wl_seat_listener seat_listener = {seat_capabilities, seat_na
 static void surface_enter(void *data, struct wl_surface *s, struct wl_output *o) {}
 static void surface_leave(void *data, struct wl_surface *s, struct wl_output *o) {}
 
-/* shortcut: the scale comes from wl_compositor version 6 (labwc has it). An older
+/* shortcut: the scale comes from wl_compositor version 6 (cervino-wm has it). An older
  * compositor never sends this and the grid is drawn at scale 1, enlarged by it. */
 static void surface_scale(void *data, struct wl_surface *s, int32_t factor)
 {
@@ -777,7 +777,7 @@ int main(int argc, char **argv)
 
 	surface = wl_compositor_create_surface(compositor);
 	wl_surface_add_listener(surface, &surface_listener, NULL);
-	/* Above everything, the bar too, on the output labwc picks (the one in use). */
+	/* Above everything, the bar too, on the output the compositor picks (the one in use). */
 	layer = zwlr_layer_shell_v1_get_layer_surface(shell, surface, NULL, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "apps");
 	zwlr_layer_surface_v1_add_listener(layer, &layer_listener, NULL);
 	zwlr_layer_surface_v1_set_anchor(layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |

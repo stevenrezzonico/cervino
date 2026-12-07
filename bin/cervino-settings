@@ -73,7 +73,7 @@ fi  Finnish${tab}fi
 pl  Polish${tab}pl"
 
 case $(get mode dark) in light) mode=Light ;; *) mode=Dark ;; esac
-case $(get bar top) in bottom) bar=Bottom ;; *) bar=Top ;; esac
+case $(get bar bottom) in top) bar=Top ;; *) bar=Bottom ;; esac
 lock=$(get lock 300)
 case $lock in '' | *[!0-9]*) lock=300 ;; esac
 on() { if [ -f "$conf/$1" ]; then echo "$2"; else echo "$3"; fi; } # on FILE IF-SET IF-NOT
