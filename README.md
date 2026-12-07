@@ -145,6 +145,7 @@ home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
 bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, sound-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
+icons/whitesur.sh    fetches and packs the WhiteSur icon theme (see Icons)
 src/                 cervino-bar.c: the bar and the desktop background, one C program; build.sh compiles it
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
