@@ -1,7 +1,7 @@
 # Cervino
 
 Scripts and configuration that take a fresh Alpine Linux `sys` install on x86_64 to a
-very light Wayland desktop: labwc, yambar, foot, fuzzel, mako, pipewire, iwd.
+very light Wayland desktop: labwc, a small bar of its own, foot, fuzzel, mako, pipewire, iwd.
 No display manager, no elogind, no polkit, no NetworkManager.
 
 The end goal is a distro based on Alpine. For now it is install scripts, developed
@@ -119,7 +119,8 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, win-focus, measure.sh, verify.sh
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
+src/                 cervino-bar.c: the bar and the desktop colour, one C program; build.sh compiles it
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
@@ -191,6 +192,7 @@ How to read it:
   A laptop GPU will give a third figure; measure it there.
   Since 7 December 2026 wireplumber runs without its libcamera monitor: 9.1 MB in place of 37.3 MB.
   The VM total stayed at 167 MB, because labwc holds the same LLVM pages there.
+  Since the same day `cervino-bar` (4.3 MB at idle) stands in for yambar and swaybg (8.2 and 2.7 MB).
 - **Processes.** 27 counted. Three belong to the measurement (two `sshd-session`, `sh`), which
   leaves 24. Before the owner's cuts it was 29: `install.sh` now drops the gettys on tty3 to tty6
   and the two `logger` processes of seatd and iwd. `crond` and `sshd` are still there.

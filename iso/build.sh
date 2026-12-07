@@ -70,8 +70,16 @@ openssl rsa -in "$work/cervino.rsa" -pubout -out "$tree/cervino.rsa.pub" 2>/dev/
 	abuild-sign -q -k "$work/cervino.rsa" -p cervino.rsa.pub APKINDEX.tar.gz)
 
 # ./build.*: this script's own work directory, when OUT.iso is inside the source tree.
-tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
+tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./prebuilt --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
 install -m 755 "$here/install" "$tree/install"
+
+# The bar, compiled here: the installed system gets no compiler (install.sh takes prebuilt/).
+echo "==> compile cervino-bar"
+# shellcheck disable=SC2046
+apk add -q --virtual .cervino-build $(list "$src/src/build.list")
+mkdir -p "$tree/src/prebuilt"
+sh "$src/src/build.sh" "$tree/src/prebuilt/cervino-bar" || { apk del -q .cervino-build; die "cervino-bar did not compile"; }
+apk del -q .cervino-build
 
 # Without etc/.default_boot_services the live system would start no services.
 ovl=$work/ovl

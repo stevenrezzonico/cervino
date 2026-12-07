@@ -21,10 +21,7 @@ if [ -z "$file" ]; then :; elif [ -f "$conf/$file" ]; then rm "$conf/$file"; els
 # ~/.cervino-backup. Give user.sh a no-backup option if that directory grows too large.
 sh "$src/user.sh" >/dev/null
 
-. "$src/theme/palette.sh"
 labwc --reconfigure
-pkill -x yambar || true
-pkill -x swaybg || true
-yambar >/dev/null 2>&1 &
-swaybg -c "#$bg" >/dev/null 2>&1 &
+pkill -x cervino-bar || true
+cervino-bar >/dev/null 2>&1 &
 ! pgrep -x mako >/dev/null || makoctl reload

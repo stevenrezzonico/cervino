@@ -6,8 +6,8 @@ pipewire &
 wireplumber &
 pipewire-pulse &
 
-yambar &
-swaybg -c '#@bg@' &
+# The bar and the desktop colour (src/cervino-bar.c).
+cervino-bar &
 
 # swayidle: lock when idle, then screen off (bin/idle-lock; the time is a setting).
 idle-lock &

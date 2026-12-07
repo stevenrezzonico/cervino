@@ -17,7 +17,7 @@ done
 
 sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
-grep -q "#$bg" "$t/out/.config/labwc/autostart" || fail "render did not apply bg"
+grep -q "^bg $bg\$" "$t/out/.config/cervino/bar.conf" || fail "render did not apply bg"
 [ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
 grep -q "^icon-theme=Papirus-Dark\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail "icon theme, dark"
 
@@ -25,9 +25,9 @@ grep -q "^icon-theme=Papirus-Dark\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail 
 mkdir -p "$t/home/.config/cervino"
 echo light >"$t/home/.config/cervino/mode"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/light"
-grep -q "#E5E5EA" "$t/light/.config/labwc/autostart" || fail "light mode did not apply"
+grep -q "^bg E5E5EA\$" "$t/light/.config/cervino/bar.conf" || fail "light mode did not apply"
 grep -q "prefer-dark-theme=0" "$t/light/.config/gtk-3.0/settings.ini" || fail "light mode: GTK"
-grep -q "location: top" "$t/light/.config/yambar/config.yml" || fail "bar should default to the top"
+grep -q "^location top\$" "$t/light/.config/cervino/bar.conf" || fail "bar should default to the top"
 echo 9 >"$t/home/.config/cervino/pointer" # not a speed the menu offers
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/bad"
 grep -q "<pointerSpeed>0</pointerSpeed>" "$t/bad/.config/labwc/rc.xml" || fail "pointer speed: unknown value should give 0"
@@ -86,14 +86,5 @@ sh bin/app-menu "$t/ai/.local/share/applications" | grep -q "label=\"My App-1.2\
 rm "$t/ai/Applications/My App-1.2-x86_64.AppImage"
 HOME=$t/ai XDG_DATA_HOME='' sh bin/appimage-sync
 [ ! -f "$e" ] || fail "appimage-sync: stale entry kept"
-
-# win-focus: the title reaches wlrctl as one word; without a match it falls back to the
-# application alone.
-printf '#!/bin/sh\necho "$*" >>"%s/wl"\n[ $# -eq 3 ]\n' "$t" >"$t/stub/wlrctl"
-chmod +x "$t/stub/wlrctl"
-PATH="$t/stub:$PATH" sh bin/win-focus foot My two words
-[ "$(cat "$t/wl")" = 'toplevel focus app_id:foot title:My two words state:inactive
-toplevel focus app_id:foot title:My two words
-toplevel focus app_id:foot' ] || fail "win-focus calls"
 
 echo "all checks passed"

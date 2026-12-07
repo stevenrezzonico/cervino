@@ -124,9 +124,38 @@ put() {
 	put "$here/system/$f" "/$f" "$mode"
 done
 put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
-for f in battery-watch wifi-menu bt-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher win-focus; do
+for f in battery-watch wifi-menu bt-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
+# The bar is a C program of our own (src/cervino-bar.c). The ISO carries it compiled
+# (iso/build.sh); without that it is compiled here, and the compiler removed again.
+bar=/usr/local/bin/cervino-bar
+if [ -f "$here/prebuilt/cervino-bar" ]; then
+	cp "$here/prebuilt/cervino-bar" "$tmp"
+	place "$bar" 755
+elif [ -f "$bar" ] && [ ! "$here/src/cervino-bar.c" -nt "$bar" ]; then
+	: # compiled by an earlier run, source unchanged
+elif [ -n "$chroot" ]; then
+	die "no prebuilt/cervino-bar on the install media and no network to compile it"
+else
+	echo "compile $bar"
+	build=$(list "$here/src/build.list")
+	for p in $build; do
+		[ -n "$(apk search -e "$p")" ] || die "not in the repositories: $p"
+	done
+	# shellcheck disable=SC2086
+	plan=$(apk add --simulate $build)
+	for n in $never; do
+		! echo "$plan" | grep -q "Installing $n (" || die "'$n' would be installed to compile the bar; nothing was changed"
+	done
+	if [ -z "$dry" ]; then
+		# shellcheck disable=SC2086
+		apk add -q --virtual .cervino-build $build
+		sh "$here/src/build.sh" "$tmp" || { apk del -q .cervino-build; die "cervino-bar did not compile"; }
+		apk del -q .cervino-build
+		place "$bar" 755
+	fi
+fi
 # Papirus is 285 MB as packaged. Keep three sizes of the main theme (16, 24 and 48 pixels;
 # they are SVG and scale) with the application icons in one of them, and the dark and light
 # sets. "apk upgrade" of the package brings the rest back: run this script again after it.

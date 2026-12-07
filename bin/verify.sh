@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 # Outside the session (SSH, another tty): borrow the session's environment from the bar.
 if [ -z "${WAYLAND_DISPLAY:-}" ]; then
-	pid=$(pgrep -u "$(id -u)" -x yambar | head -n 1)
+	pid=$(pgrep -u "$(id -u)" -x cervino-bar | head -n 1)
 	if [ -n "$pid" ]; then
 		for v in XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY; do
 			line=$(tr '\0' '\n' <"/proc/$pid/environ" | grep "^$v=") && export "${line?}"

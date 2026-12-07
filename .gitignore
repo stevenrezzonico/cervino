@@ -1,3 +1,4 @@
 *.iso
+prebuilt/
 *.qcow2
 __pycache__/
