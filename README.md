@@ -9,12 +9,12 @@ ISO ([releases](https://github.com/stevenrezzonico/cervino/releases)), developed
 QEMU virtual machine. Differences from the design document are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
-![Desktop with a file manager and a terminal](docs/screenshots/30-desktop.png)
+![Desktop with a file manager and a terminal](docs/screenshots/40-wm-light.png)
 
 | | |
 |---|---|
 | ![Application grid](docs/screenshots/38-apps.png) Application grid | ![Settings menu](docs/screenshots/32-settings.png) Settings |
-| ![Light mode](docs/screenshots/33-light.png) Light mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
+| ![Dark mode](docs/screenshots/41-wm-dark.png) Dark mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
 | ![Application icons in the file manager](docs/screenshots/36-icons.png) WhiteSur icons | ![Settings with the Nimbus Sans font](docs/screenshots/37-font-nimbus.png) Nimbus Sans, the other font |
 | ![Launcher](docs/screenshots/31-start-menu.png) Launcher | |
 | ![Green accent colour](docs/screenshots/34-accent-green.png) Accent colour, one of six | ![Background picker over a picture background](docs/screenshots/35-background.png) Background picture |
@@ -174,70 +174,65 @@ colours until they are started again.
 
 ### Measured
 
-7 December 2026, release v0.3.0, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM,
-virtio-gpu without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Installed from the ISO without
+8 December 2026, release v0.4.0, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM,
+virtio-gpu without GL, Alpine 3.24.4, `linux-lts` 6.18.67). Installed from the ISO without
 network, BIOS boot (`sh vm/iso.sh test`), with the applications of `packages/apps.list`.
 `bin/measure.sh` runs 60 s after a tty1 login:
 
 ```
 == idle memory (free -m, 'used'; target about 143 MB, acceptable 120-175)
-173 MB used of 1972 MB
+145 MB used of 1972 MB
 
 == resident processes, kernel threads excluded (target about 24)
 23
-acpid bluetoothd cervino-bar crond dbus-daemonx2 dbus-run-sessio getty init iwd labwc loginx2 ntpd
+acpid bluetoothd cervino-bar cervino-wm crond dbus-daemonx2 dbus-run-sessio getty init iwd loginx2 ntpd
 pipewire pipewire-pulse seatd shx2 swayidle syslogd udevd wireplumber
 
 == ten largest processes by PSS
-  154.3 MB  labwc
-    9.2 MB  wireplumber
-    4.4 MB  cervino-bar
+  135.1 MB  cervino-wm
+   10.0 MB  wireplumber
+    6.5 MB  cervino-bar
     3.7 MB  pipewire
-    2.1 MB  pipewire-pulse
+    2.2 MB  pipewire-pulse
     2.0 MB  udevd
-    1.4 MB  bluetoothd
+    1.5 MB  bluetoothd
     1.3 MB  iwd
-    0.4 MB  swayidle
     0.4 MB  dbus-daemon
+    0.4 MB  swayidle
 
-== labwc by mapped file, 1 MB and above
+== cervino-wm by mapped file, 1 MB and above
    62.9 MB  /usr/lib/libLLVM.so.22.1
-   59.1 MB  (not a file)
+   49.2 MB  (not a file)
    12.4 MB  /usr/lib/libgallium-26.1.6.so
-    2.4 MB  /usr/lib/librsvg-2.so.2.62.3
     1.9 MB  /usr/lib/libstdc++.so.6.0.34
-    1.7 MB  /usr/share/fonts/inter/Inter.ttc
-    1.0 MB  /usr/lib/libwlroots-0.20.so
+    1.1 MB  /usr/lib/libwlroots-0.20.so
 
 == disk used by the system (target 1.1-1.4 GB)
-/: 1283 MB
+/: 1223 MB
 /boot: 39 MB
-total: 1322 MB
+total: 1262 MB
 
 == never-install packages
 none present
 ```
 
-The same ISO with UEFI boot (OVMF): **155 MB** idle, **23** processes, **1345 MB** on disk.
+The same ISO with UEFI boot (OVMF): **162 MB** idle, **23** processes, **1285 MB** on disk. A run one day
+earlier gave 155 MB with BIOS boot and 148 MB with UEFI: see "Memory" below.
 
-Since then (WhiteSur icons in place of Papirus, zathura removed, Nimbus Sans added), same test:
-**166 MB**, 23 processes, **1265 MB** with BIOS boot; **162 MB**, 23 processes, **1288 MB** with UEFI.
-
-With `cervino-wm`, our own compositor, in place of labwc (branch `cervino-wm`, 7 December 2026), same test:
-**155 MB**, 23 processes, **1262 MB** with BIOS boot; **148 MB**, 23 processes, **1285 MB** with UEFI. The compositor
-itself is 135 and 133 MB (labwc: 154 MB), of which 63 MB are LLVM and 12 MB Mesa. Started alone on the screen with one
+Up to v0.3.1 the compositor was labwc. Same test with v0.3.1: **166 MB**, 23 processes, **1265 MB** with BIOS boot;
+**162 MB**, 23 processes, **1288 MB** with UEFI, and labwc itself 154 MB. Started alone on the screen with one
 terminal, `cervino-wm` took 117 to 127 MB over four starts and tinywl, the smallest wlroots compositor there is, 122 MB:
-what is left is the software renderer, not the compositor. The listing above is still the labwc one.
+what is left is the software renderer, not the compositor.
 
 How to read it:
 
-- **Memory.** Of labwc's 154 MB, 75 MB are LLVM and Mesa's software OpenGL (llvmpipe), because the
+- **Memory.** Of `cervino-wm`'s 135 MB, 75 MB are LLVM and Mesa's software OpenGL (llvmpipe), because the
   VM has no GPU. A laptop GPU driver will give another figure; measure it there. The idle total
-  differs between boots of one install (155 to 180 MB seen); within one boot it does not move. The
+  differs between boots of one install (145 to 180 MB seen); within one boot it does not move. The
   cause is not found, and it is in no process.
-- **Bar and background.** `cervino-bar` (4.4 MB) stands in for yambar and swaybg (8.2 and 2.7 MB).
-  A background picture adds about 5 MB to labwc at 1280x800; the plain colour adds nothing.
-- **wireplumber** runs without its libcamera monitor: 9.2 MB in place of 37.3 MB.
+- **Bar and background.** `cervino-bar` (6.5 MB) stands in for yambar and swaybg (8.2 and 2.7 MB).
+  A background picture adds about 5 MB to the compositor at 1280x800 (measured with labwc); the plain colour adds nothing.
+- **wireplumber** runs without its libcamera monitor: 10 MB in place of 37.3 MB.
 - **Processes.** 23 counted. Two `sh` and one `login` belong to the measurement and one `getty` to
   the serial console the test installs over. An install through the ISO's menus has no `sshd`.
 - **Disk.** 1322 MB with the applications and the firmware the VM asks for; a laptop's hardware
