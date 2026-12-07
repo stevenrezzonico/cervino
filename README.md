@@ -189,6 +189,8 @@ How to read it:
 - **Memory.** labwc's 128 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
   With `WLR_RENDERER=pixman` in the same VM labwc used 32.5 MB and the total was 129 MB.
   A laptop GPU will give a third figure; measure it there.
+  Since 7 December 2026 wireplumber runs without its libcamera monitor: 9.1 MB in place of 37.3 MB.
+  The VM total stayed at 167 MB, because labwc holds the same LLVM pages there.
 - **Processes.** 27 counted. Three belong to the measurement (two `sshd-session`, `sh`), which
   leaves 24. Before the owner's cuts it was 29: `install.sh` now drops the gettys on tty3 to tty6
   and the two `logger` processes of seatd and iwd. `crond` and `sshd` are still there.
