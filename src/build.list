@@ -2,6 +2,8 @@
 build-base
 fcft-dev
 pixman-dev
+libpng-dev
+libjpeg-turbo-dev
 wayland-dev
 wayland-protocols
 wlr-protocols

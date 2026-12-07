@@ -77,8 +77,9 @@
     </device>
     <device category="touchpad">
       <pointerSpeed>@pointer_speed@</pointerSpeed>
-      <tap>yes</tap>
-      <naturalScroll>yes</naturalScroll>
+      <!-- The two touchpad settings. -->
+      <tap>@touchpad_tap@</tap>
+      <naturalScroll>@touchpad_natural@</naturalScroll>
     </device>
   </libinput>
 

@@ -24,4 +24,5 @@ sh "$src/user.sh" >/dev/null
 labwc --reconfigure
 pkill -x cervino-bar || true
 cervino-bar >/dev/null 2>&1 &
-! pgrep -x mako >/dev/null || makoctl reload
+# pidof, not "pgrep -x": busybox compares that with argv[0], and D-Bus starts /usr/bin/mako.
+! pidof mako >/dev/null || makoctl reload

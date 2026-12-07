@@ -36,11 +36,46 @@ if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
 	term_bg=FFFFFF
 	icon_theme=Papirus-Light
 fi
+# "Accent colour": a dark and a light value per name; blue is set above. Orange and green
+# are too bright for white text, so selected rows get dark text on them.
+_dark=$gtk_dark
+_accent() { if [ "$_dark" = 1 ]; then accent=$1; else accent=$2; fi; on_accent=${3:-FFFFFF}; }
+case $(cat "$_conf/accent" 2>/dev/null) in
+purple) _accent BF5AF2 AF52DE ;;
+pink) _accent FF375F FF2D55 ;;
+orange) _accent FF9F0A FF9500 1C1C1E ;;
+green) _accent 30D158 34C759 1C1C1E ;;
+graphite) _accent 8E8E93 6E6E73 ;;
+esac
 
 font_ui=Inter
 font_ui_size=11
 font_mono="DejaVu Sans Mono"
 font_mono_size=11
+# "Text size": bar, menus, GTK applications and the terminal together.
+case $(cat "$_conf/size" 2>/dev/null) in
+small) font_ui_size=10 font_mono_size=10 ;;
+large) font_ui_size=13 font_mono_size=13 ;;
+esac
+
+# "Clock" and "Date": strftime formats for the bar.
+clock_time=%H:%M
+[ "$(cat "$_conf/clock" 2>/dev/null)" != 12 ] || clock_time="%I:%M %p"
+case $(cat "$_conf/date" 2>/dev/null) in
+mdy) clock_date=%m/%d/%Y ;;
+iso) clock_date=%Y-%m-%d ;;
+*) clock_date=%d/%m/%Y ;;
+esac
+
+# Touchpad: both on unless the setting's file says "no".
+touchpad_tap=yes
+[ "$(cat "$_conf/tap" 2>/dev/null)" != no ] || touchpad_tap=no
+touchpad_natural=yes
+[ "$(cat "$_conf/natural" 2>/dev/null)" != no ] || touchpad_natural=no
+
+# "Do not disturb": mako keeps notifications out of sight, except critical ones.
+mako_hide=0
+[ ! -f "$_conf/dnd" ] || mako_hide=1
 font_icons="Symbols Nerd Font"   # bar icons only
 
 radius=8   # corner radius: title bars, launcher, notifications
@@ -69,4 +104,5 @@ br_cyan=$(mix $cyan $text 30)
 # Every name a template may use as @name@.
 tokens="bg surface border text muted accent ok warn critical on_accent gtk_dark term_bg bar_location pointer_speed
 	font_ui font_ui_size font_mono font_mono_size font_icons icon_theme radius pad
+	clock_time clock_date touchpad_tap touchpad_natural mako_hide
 	dim magenta cyan br_red br_green br_yellow br_blue br_magenta br_cyan"

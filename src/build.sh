@@ -24,6 +24,6 @@ done
 
 # shellcheck disable=SC2046 # pkg-config prints several words
 cc -Os -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -I"$tmp" -o "$tmp/cervino-bar" \
-	"$here/cervino-bar.c" "$tmp"/*.c $(pkg-config --cflags --libs fcft pixman-1 wayland-client) -s
+	"$here/cervino-bar.c" "$tmp"/*.c $(pkg-config --cflags --libs fcft pixman-1 wayland-client libpng libjpeg) -s
 "$tmp/cervino-bar" --test
 cp "$tmp/cervino-bar" "$out"

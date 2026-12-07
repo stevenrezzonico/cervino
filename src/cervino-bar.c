@@ -31,6 +31,11 @@
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
 
+#include <math.h>
+#include <setjmp.h>
+#include <jpeglib.h>
+#include <png.h>
+
 #include <fcft/fcft.h>
 #include <pixman.h>
 #include <wayland-client.h>
@@ -70,6 +75,7 @@ static const char *const app_icons[][2] = {
 static struct {
 	char location[8], font[64], icons[64], wifi[32], battery[32], launcher[160];
 	char font_size[8], date[32], time[32];
+	char wallpaper[512]; /* a picture's path, from the file "wallpaper" beside bar.conf; or empty */
 	pixman_color_t bg, surface, border, text, muted, accent, warn, critical;
 } cfg;
 
@@ -920,17 +926,144 @@ static void bg_destroy(struct output *o)
 	o->bg_buffer = NULL;
 }
 
-/* The desktop colour: one pixel, stretched by the compositor. No memory of its own. */
+/* --- the background picture ------------------------------------------------ */
+
+/* A picture larger than this is not loaded: decoded it would need over 96 MB for a moment. */
+enum { MAX_PIXELS = 24 * 1000 * 1000 };
+
+struct jpeg_trap {
+	struct jpeg_error_mgr mgr;
+	jmp_buf jump;
+};
+/* libjpeg's own handler ends the process: one bad file would take the bar down at every login. */
+static void jpeg_error(j_common_ptr c)
+{
+	longjmp(((struct jpeg_trap *)c->err)->jump, 1);
+}
+static void jpeg_quiet(j_common_ptr c) {}
+
+/* Decoded to at least want_w x want_h where the file allows: JPEG can halve itself while decoding. */
+static uint32_t *load_jpeg(FILE *f, int *w, int *h, int want_w, int want_h)
+{
+	struct jpeg_decompress_struct c;
+	struct jpeg_trap trap;
+	uint32_t *volatile pixels = NULL;
+	c.err = jpeg_std_error(&trap.mgr);
+	trap.mgr.error_exit = jpeg_error;
+	trap.mgr.output_message = jpeg_quiet;
+	if (setjmp(trap.jump)) {
+		jpeg_destroy_decompress(&c);
+		free(pixels);
+		return NULL;
+	}
+	jpeg_create_decompress(&c);
+	jpeg_stdio_src(&c, f);
+	jpeg_read_header(&c, TRUE);
+	c.out_color_space = JCS_EXT_BGRA; /* in memory the same as pixman's x8r8g8b8 */
+	c.scale_num = 1;
+	c.scale_denom = 1;
+	while (c.scale_denom < 8 && (int)(c.image_width / (c.scale_denom * 2)) >= want_w &&
+			(int)(c.image_height / (c.scale_denom * 2)) >= want_h)
+		c.scale_denom *= 2;
+	jpeg_start_decompress(&c);
+	if ((uint64_t)c.output_width * c.output_height > MAX_PIXELS)
+		longjmp(trap.jump, 1);
+	pixels = malloc((size_t)c.output_width * c.output_height * 4);
+	if (!pixels)
+		longjmp(trap.jump, 1);
+	while (c.output_scanline < c.output_height) {
+		JSAMPROW row = (JSAMPROW)(pixels + (size_t)c.output_scanline * c.output_width);
+		jpeg_read_scanlines(&c, &row, 1);
+	}
+	*w = (int)c.output_width;
+	*h = (int)c.output_height;
+	jpeg_finish_decompress(&c);
+	jpeg_destroy_decompress(&c);
+	return pixels;
+}
+
+static uint32_t *load_png(FILE *f, int *w, int *h)
+{
+	png_image image = {.version = PNG_IMAGE_VERSION};
+	if (!png_image_begin_read_from_stdio(&image, f))
+		return NULL;
+	image.format = PNG_FORMAT_BGRA;
+	uint32_t *pixels = (uint64_t)image.width * image.height > MAX_PIXELS ? NULL : malloc(PNG_IMAGE_SIZE(image));
+	if (!pixels || !png_image_finish_read(&image, NULL, pixels, 0, NULL)) {
+		png_image_free(&image);
+		free(pixels);
+		return NULL;
+	}
+	*w = (int)image.width;
+	*h = (int)image.height;
+	return pixels;
+}
+
+/* The picture, scaled to cover w x h pixels and cropped at the centre, as a buffer for
+ * the compositor; NULL if the file cannot be used. Nothing of it stays in this process:
+ * the decoded copy is freed and the buffer's memory is unmapped before it is sent.
+ * shortcut: one bilinear pass. A PNG several times larger than the screen comes out a
+ * little rough (a JPEG is halved while decoding); resize such a file once by hand. */
+static struct wl_buffer *picture(int w, int h)
+{
+	FILE *f = fopen(cfg.wallpaper, "rb");
+	if (!f)
+		return NULL;
+	int first = fgetc(f), pw = 0, ph = 0;
+	rewind(f);
+	uint32_t *pixels = first == 0xff ? load_jpeg(f, &pw, &ph, w, h) : first == 0x89 ? load_png(f, &pw, &ph) : NULL;
+	fclose(f);
+	if (!pixels || pw < 1 || ph < 1) {
+		free(pixels);
+		return NULL;
+	}
+	size_t size = (size_t)w * h * 4;
+	int fd = memfd_create("cervino-bar-picture", MFD_CLOEXEC);
+	void *data = fd >= 0 && ftruncate(fd, (off_t)size) == 0 ? mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0) : MAP_FAILED;
+	struct wl_buffer *buffer = NULL;
+	if (data != MAP_FAILED) {
+		pixman_image_t *src = pixman_image_create_bits_no_clear(PIXMAN_x8r8g8b8, pw, ph, pixels, pw * 4);
+		pixman_image_t *dst = pixman_image_create_bits_no_clear(PIXMAN_x8r8g8b8, w, h, data, w * 4);
+		double scale = fmax((double)w / pw, (double)h / ph);
+		struct pixman_f_transform ft;
+		pixman_transform_t t;
+		pixman_f_transform_init_scale(&ft, 1 / scale, 1 / scale);
+		pixman_f_transform_translate(&ft, NULL, (pw - w / scale) / 2, (ph - h / scale) / 2);
+		pixman_transform_from_pixman_f_transform(&t, &ft);
+		pixman_image_set_transform(src, &t);
+		pixman_image_set_filter(src, PIXMAN_FILTER_BILINEAR, NULL, 0);
+		pixman_image_set_repeat(src, PIXMAN_REPEAT_PAD);
+		pixman_image_composite32(PIXMAN_OP_SRC, src, NULL, dst, 0, 0, 0, 0, 0, 0, w, h);
+		pixman_image_unref(src);
+		pixman_image_unref(dst);
+		munmap(data, size);
+		struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, (int32_t)size);
+		buffer = wl_shm_pool_create_buffer(pool, 0, w, h, w * 4, WL_SHM_FORMAT_XRGB8888);
+		wl_shm_pool_destroy(pool);
+	}
+	if (fd >= 0)
+		close(fd);
+	free(pixels);
+	return buffer;
+}
+
+/* The desktop: the chosen picture, or else the colour as one pixel stretched by the
+ * compositor, which costs no memory at all. */
 static void bg_configure(void *data, struct zwlr_layer_surface_v1 *l, uint32_t serial, uint32_t w, uint32_t h)
 {
 	struct output *o = data;
 	zwlr_layer_surface_v1_ack_configure(l, serial);
-	if (!o->bg_buffer)
+	struct wl_buffer *pic = cfg.wallpaper[0] && w && h && w * o->scale <= 16384 && h * o->scale <= 16384 ?
+		picture((int)w * o->scale, (int)h * o->scale) : NULL;
+	if (!pic && !o->bg_buffer)
 		o->bg_buffer = wp_single_pixel_buffer_manager_v1_create_u32_rgba_buffer(pixel_manager,
 			cfg.bg.red * 0x10001u, cfg.bg.green * 0x10001u, cfg.bg.blue * 0x10001u, 0xffffffffu);
-	wl_surface_attach(o->bg, o->bg_buffer, 0, 0);
+	wl_surface_attach(o->bg, pic ? pic : o->bg_buffer, 0, 0);
+	wl_surface_damage_buffer(o->bg, 0, 0, INT32_MAX, INT32_MAX);
 	wp_viewport_set_destination(o->bg_viewport, (int32_t)w, (int32_t)h);
 	wl_surface_commit(o->bg);
+	if (pic)
+		wl_buffer_destroy(pic); /* labwc has its copy by now, as with swaybg */
 }
 static void bg_closed(void *data, struct zwlr_layer_surface_v1 *l)
 {
@@ -1088,6 +1221,13 @@ static void load_config(const char *path)
 	fclose(f);
 	if (!cfg.font[0] || !cfg.icons[0] || !cfg.font_size[0])
 		die("bar.conf names no font");
+	/* The picture's path has a file of its own: any character may be in it, and the
+	 * template renderer could not carry that. */
+	char beside[600];
+	const char *slash = strrchr(path, '/');
+	snprintf(beside, sizeof beside, "%.*swallpaper", slash ? (int)(slash - path + 1) : 0, path);
+	if (!read_line(beside, cfg.wallpaper, sizeof cfg.wallpaper))
+		cfg.wallpaper[0] = 0;
 	if (!cfg.date[0])
 		strcpy(cfg.date, "%d/%m/%Y");
 	if (!cfg.time[0])

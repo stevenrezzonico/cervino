@@ -35,6 +35,30 @@ echo -0.5 >"$t/home/.config/cervino/pointer"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/slow"
 grep -q "<pointerSpeed>-0.5</pointerSpeed>" "$t/slow/.config/labwc/rc.xml" || fail "pointer speed: -0.5"
 
+# The other settings: each file changes its line (light mode is still on here).
+c=$t/home/.config/cervino
+echo orange >"$c/accent"
+echo large >"$c/size"
+echo 12 >"$c/clock"
+echo iso >"$c/date"
+echo no >"$c/tap"
+echo on >"$c/dnd"
+echo de >"$c/layout"
+HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/set"
+s=$t/set/.config
+grep -q "^accent FF9500\$" "$s/cervino/bar.conf" || fail "accent: orange, light"
+grep -q "^selection-text=1C1C1Eff\$" "$s/fuzzel/fuzzel.ini" || fail "accent: dark text on orange"
+grep -q "^font_size 13\$" "$s/cervino/bar.conf" || fail "text size: large"
+grep -q "^time %I:%M %p\$" "$s/cervino/bar.conf" || fail "clock: 12 hours"
+grep -q "^date %Y-%m-%d\$" "$s/cervino/bar.conf" || fail "date: iso"
+grep -q "<tap>no</tap>" "$s/labwc/rc.xml" || fail "touchpad: tap off"
+grep -q "<naturalScroll>yes</naturalScroll>" "$s/labwc/rc.xml" || fail "touchpad: natural scrolling stays on"
+grep -q "^invisible=1\$" "$s/mako/config" || fail "do not disturb"
+grep -q "^XKB_DEFAULT_LAYOUT=de\$" "$s/labwc/environment" || fail "keyboard layout: de"
+echo 'us;reboot' >"$c/layout" # not a layout name
+HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/set2"
+grep -q "^XKB_DEFAULT_LAYOUT=$(. ./config.sh; echo "$kb_layout")\$" "$t/set2/.config/labwc/environment" || fail "keyboard layout: a bad value should give config.sh's"
+
 # battery-watch against a fake battery, with notify-send and doas stubbed.
 mkdir "$t/bat" "$t/stub"
 for c in notify-send doas; do

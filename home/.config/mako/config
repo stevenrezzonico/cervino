@@ -11,7 +11,10 @@ padding=@pad@
 margin=@pad@
 icons=0
 default-timeout=5000
+# 1 while "Do not disturb" is on in Settings.
+invisible=@mako_hide@
 
 [urgency=critical]
 border-color=#@critical@
+invisible=0
 default-timeout=0

@@ -9,6 +9,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 dest=${1:?usage: render.sh DEST}
 . "$here/palette.sh"
 . "$here/../config.sh"
+# "Keyboard layout" in Settings wins over config.sh. Two or three letters only.
+_layout=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/cervino/layout" 2>/dev/null) || true
+case $_layout in [a-z][a-z] | [a-z][a-z][a-z]) kb_layout=$_layout ;; esac
 
 script=
 for t in $tokens kb_layout wifi_if battery; do

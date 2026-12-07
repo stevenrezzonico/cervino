@@ -1,10 +1,12 @@
 # Compositor and bar (resident)
 labwc
 swayidle
-# cervino-bar (src/) is compiled against these three; foot needs them too
+# cervino-bar (src/) is compiled against these; foot, GTK and Firefox need them too
 fcft
 pixman
 wayland-libs-client
+libpng
+libjpeg-turbo
 
 # On demand
 fuzzel

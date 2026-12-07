@@ -80,11 +80,32 @@ Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 The bar lists the open windows on the left, in the order they were opened, each with an icon
 for its application; the focused one is underlined. The clock is at the
 far right: the date in numbers, then the time. "Settings" (in the launcher and the right-click menu) moves the bar to the bottom. A click on a
-name focuses that window and brings a minimized one back. A click on the Wi-Fi icon opens a
-menu of networks (connect, passphrase, disconnect); a click on the Bluetooth icon opens a
-menu of devices (connect, disconnect, pair, power).
+name focuses that window and brings a minimized one back; a click on the focused one minimizes
+it, and a middle click closes it. A click on the Wi-Fi icon opens a
+menu of networks (connect, passphrase, disconnect, forget, Wi-Fi off and on); a click on the
+Bluetooth icon opens a menu of devices (connect, disconnect, pair, power). On the volume: the
+wheel changes it, a click mutes, a right click opens a menu of outputs and inputs. The Wi-Fi icon
+shows the signal in four steps, the battery icon the charge in ten, and the Bluetooth icon is
+bright while a device is connected. The part under the pointer is highlighted.
 
-Touchpad: tap to click and natural scrolling. The session locks after 5 minutes idle
+Settings is a menu, with one small file per setting in `~/.config/cervino`:
+
+| Row | Choices |
+|---|---|
+| Appearance | dark, light |
+| Accent colour | blue, purple, pink, orange, green, graphite |
+| Background | plain colour, or a PNG or JPEG from `~/Pictures` (scaled to cover the screen) |
+| Text size | small, normal, large |
+| Bar | top, bottom |
+| Clock, Date | 24 or 12 hours; day/month/year, month/day/year, year-month-day |
+| Lock after, Screen off | 1 minute to 1 hour; 30 seconds to 15 minutes after the lock, or never |
+| Notifications | on, or "Do not disturb" (critical ones, such as low battery, still show) |
+| Mouse speed | five steps |
+| Touchpad | tap to click, natural scrolling: each on or off |
+| Keyboard layout | as installed, or one of 14 layouts |
+| Sound, Displays, Wi-Fi, Bluetooth | open those menus and tools |
+
+Defaults: tap to click and natural scrolling on; the session locks after 5 minutes idle
 and the screen turns off 30 seconds later. Suspend locks first.
 
 ## Applications
@@ -119,8 +140,8 @@ system/              files for /etc, mirroring their paths
 home/                templates for ~, mirroring their paths
 theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
-bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
-src/                 cervino-bar.c: the bar and the desktop colour, one C program; build.sh compiles it
+bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, sound-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
+src/                 cervino-bar.c: the bar and the desktop background, one C program; build.sh compiles it
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
