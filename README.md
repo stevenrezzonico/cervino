@@ -13,9 +13,10 @@ QEMU virtual machine. Differences from the design document are in
 
 | | |
 |---|---|
-| ![Launcher](docs/screenshots/31-start-menu.png) Launcher | ![Settings menu](docs/screenshots/32-settings.png) Settings |
+| ![Application grid](docs/screenshots/38-apps.png) Application grid | ![Settings menu](docs/screenshots/32-settings.png) Settings |
 | ![Light mode](docs/screenshots/33-light.png) Light mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
 | ![Application icons in the file manager](docs/screenshots/36-icons.png) WhiteSur icons | ![Settings with the Nimbus Sans font](docs/screenshots/37-font-nimbus.png) Nimbus Sans, the other font |
+| ![Launcher](docs/screenshots/31-start-menu.png) Launcher | |
 | ![Green accent colour](docs/screenshots/34-accent-green.png) Accent colour, one of six | ![Background picker over a picture background](docs/screenshots/35-background.png) Background picture |
 
 More in [docs/screenshots](docs/screenshots).
@@ -66,7 +67,8 @@ Wi-Fi and Bluetooth: click their icons in the bar. In a terminal: `iwctl station
 
 | Keys | Action |
 |---|---|
-| Super+Space, or the button at the left of the bar | Launcher (fuzzel): type to filter, arrows or the wheel to move. From the button it opens in that corner, like a start menu |
+| Super+Space | Launcher (fuzzel): type to filter, arrows or the wheel to move |
+| The button at the left of the bar | Every application as a grid of icons over the whole screen. Click one to start it; click beside them or press Esc to close. Arrows and Enter work too; the wheel or Page Down shows the next page |
 | Right click on the desktop | Menu: applications, web, files, terminal, settings, lock, suspend, log out, restart, power off |
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
@@ -146,7 +148,7 @@ theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
 bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, sound-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
 icons/whitesur.sh    fetches and packs the WhiteSur icon theme (see Icons)
-src/                 cervino-bar.c: the bar and the desktop background, one C program; build.sh compiles it
+src/                 cervino-bar.c: the bar and the desktop background, one C program; cervino-apps.c: the application grid; build.sh compiles them
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino

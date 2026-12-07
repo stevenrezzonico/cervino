@@ -127,18 +127,24 @@ put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
 for f in battery-watch wifi-menu bt-menu sound-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
-# The bar is a C program of our own (src/cervino-bar.c). The ISO carries it compiled
-# (iso/build.sh); without that it is compiled here, and the compiler removed again.
-bar=/usr/local/bin/cervino-bar
-if [ -f "$here/prebuilt/cervino-bar" ]; then
-	cp "$here/prebuilt/cervino-bar" "$tmp"
-	place "$bar" 755
-elif [ -f "$bar" ] && [ ! "$here/src/cervino-bar.c" -nt "$bar" ]; then
-	: # compiled by an earlier run, source unchanged
-elif [ -n "$chroot" ]; then
-	die "no prebuilt/cervino-bar on the install media and no network to compile it"
-else
-	echo "compile $bar"
+# The bar and the application grid are C programs of our own (src/). The ISO carries
+# them compiled (iso/build.sh); without that they are compiled here, and the compiler
+# removed again.
+compile=
+for p in cervino-bar cervino-apps; do
+	if [ -f "$here/prebuilt/$p" ]; then
+		cp "$here/prebuilt/$p" "$tmp"
+		place "/usr/local/bin/$p" 755
+	elif [ -f "/usr/local/bin/$p" ] && [ ! "$here/src/$p.c" -nt "/usr/local/bin/$p" ]; then
+		: # compiled by an earlier run, source unchanged
+	elif [ -n "$chroot" ]; then
+		die "no prebuilt/$p on the install media and no network to compile it"
+	else
+		compile="$compile $p"
+	fi
+done
+if [ -n "$compile" ]; then
+	echo "compile$compile"
 	build=$(list "$here/src/build.list")
 	for p in $build; do
 		[ -n "$(apk search -e "$p")" ] || die "not in the repositories: $p"
@@ -146,14 +152,16 @@ else
 	# shellcheck disable=SC2086
 	plan=$(apk add --simulate $build)
 	for n in $never; do
-		! echo "$plan" | grep -q "Installing $n (" || die "'$n' would be installed to compile the bar; nothing was changed"
+		! echo "$plan" | grep -q "Installing $n (" || die "'$n' would be installed to compile$compile; nothing was changed"
 	done
 	if [ -z "$dry" ]; then
 		# shellcheck disable=SC2086
 		apk add -q --virtual .cervino-build $build
-		sh "$here/src/build.sh" "$tmp" || { apk del -q .cervino-build; die "cervino-bar did not compile"; }
+		for p in $compile; do
+			sh "$here/src/build.sh" "$p" "$tmp" || { apk del -q .cervino-build; die "$p did not compile"; }
+			place "/usr/local/bin/$p" 755
+		done
 		apk del -q .cervino-build
-		place "$bar" 755
 	fi
 fi
 # WhiteSur icons (GPL-3.0) are not an Alpine package. The ISO carries them packed

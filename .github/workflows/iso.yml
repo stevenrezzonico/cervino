@@ -27,7 +27,8 @@ jobs:
       - name: Compile the bar
         run: |
           apk add -q $(sed 's/#.*//' src/build.list)
-          sh src/build.sh /tmp/cervino-bar
+          sh src/build.sh cervino-bar /tmp/cervino-bar
+          sh src/build.sh cervino-apps /tmp/cervino-apps
 
   iso:
     needs: check

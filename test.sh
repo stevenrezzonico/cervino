@@ -96,6 +96,10 @@ want='<openbox_pipe_menu>
 <item label="Web &amp; Mail"><action name="Execute" command="web" /></item>
 </openbox_pipe_menu>'
 [ "$(sh bin/app-menu "$t/apps1" "$t/apps2")" = "$want" ] || fail "app-menu output"
+# --list, for the application grid: name, command, icon name.
+printf 'Icon=globe\n' >>"$t/apps2/web.desktop"
+[ "$(sh bin/app-menu --list "$t/apps1" "$t/apps2")" = "$(printf 'Top\tfoot htop\t\nWeb & Mail\tweb\tglobe')" ] || fail "app-menu --list"
+grep -q "^launcher cervino-apps\$" "$t/out/.config/cervino/bar.conf" || fail "the launcher button should open the grid"
 
 # appimage-sync: an entry per AppImage, made executable; gone when the file is gone;
 # a name with a character the entry could not hold is skipped.

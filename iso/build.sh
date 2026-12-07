@@ -73,12 +73,14 @@ openssl rsa -in "$work/cervino.rsa" -pubout -out "$tree/cervino.rsa.pub" 2>/dev/
 tar -C "$src" --exclude=.git --exclude='*.iso' --exclude='./build.*' --exclude=./vm --exclude=./prebuilt --exclude=./docs/*.png -cf - . | tar -C "$tree/src" -xf -
 install -m 755 "$here/install" "$tree/install"
 
-# The bar, compiled here: the installed system gets no compiler (install.sh takes prebuilt/).
-echo "==> compile cervino-bar"
+# The bar and the application grid, compiled here: the installed system gets no compiler (install.sh takes prebuilt/).
+echo "==> compile cervino-bar, cervino-apps"
 # shellcheck disable=SC2046
 apk add -q --virtual .cervino-build $(list "$src/src/build.list")
 mkdir -p "$tree/src/prebuilt"
-sh "$src/src/build.sh" "$tree/src/prebuilt/cervino-bar" || { apk del -q .cervino-build; die "cervino-bar did not compile"; }
+for p in cervino-bar cervino-apps; do
+	sh "$src/src/build.sh" "$p" "$tree/src/prebuilt/$p" || { apk del -q .cervino-build; die "$p did not compile"; }
+done
 apk del -q .cervino-build
 
 # The WhiteSur icons, not an Alpine package: one pinned commit from GitHub, packed

@@ -9,6 +9,9 @@ libpng
 libjpeg-turbo
 
 # On demand
+# cervino-apps (src/) is compiled against these two; GTK and fuzzel need them too
+librsvg
+pango
 fuzzel
 foot
 mako

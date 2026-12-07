@@ -1,9 +1,11 @@
-# What compiling src/cervino-bar.c needs. Added for the build and removed after it.
+# What compiling src/cervino-bar.c and src/cervino-apps.c needs. Added for the build and removed after it.
 build-base
 fcft-dev
 pixman-dev
 libpng-dev
 libjpeg-turbo-dev
+librsvg-dev
+pango-dev
 wayland-dev
 wayland-protocols
 wlr-protocols
