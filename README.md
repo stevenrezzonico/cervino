@@ -213,6 +213,9 @@ none present
 
 The same ISO with UEFI boot (OVMF): **155 MB** idle, **23** processes, **1345 MB** on disk.
 
+Since then (WhiteSur icons in place of Papirus, zathura removed, Nimbus Sans added), same test:
+**166 MB**, 23 processes, **1265 MB** with BIOS boot; **162 MB**, 23 processes, **1288 MB** with UEFI.
+
 How to read it:
 
 - **Memory.** Of labwc's 154 MB, 75 MB are LLVM and Mesa's software OpenGL (llvmpipe), because the
