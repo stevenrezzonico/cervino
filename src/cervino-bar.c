@@ -975,9 +975,11 @@ static uint32_t *load_jpeg(FILE *f, int *w, int *h, int want_w, int want_h)
 		JSAMPROW row = (JSAMPROW)(pixels + (size_t)c.output_scanline * c.output_width);
 		jpeg_read_scanlines(&c, &row, 1);
 	}
+	jpeg_finish_decompress(&c);
+	if (trap.mgr.num_warnings) /* a cut-off file decodes to grey: show the plain colour instead */
+		longjmp(trap.jump, 1);
 	*w = (int)c.output_width;
 	*h = (int)c.output_height;
-	jpeg_finish_decompress(&c);
 	jpeg_destroy_decompress(&c);
 	return pixels;
 }
