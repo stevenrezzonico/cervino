@@ -14,6 +14,8 @@ pick() {
 # devices [Paired]: "MAC<TAB>name" per device
 devices() { ctl devices "$@" | awk '$1 == "Device" { mac = $2; $1 = $2 = ""; sub(/^ +/, ""); print mac "\t" $0 }'; }
 
+trap 'pkill -USR2 -x cervino-bar' EXIT # the bar reads the new state
+
 show=$(ctl show)
 printf '%s\n' "$show" | grep -q '^Controller' || { note "No Bluetooth adapter found."; exit 1; }
 if ! printf '%s\n' "$show" | grep -q 'Powered: yes'; then

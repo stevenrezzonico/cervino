@@ -7,10 +7,12 @@
  *
  * usage: cervino-bar [CONFIG]    cervino-bar --test
  * SIGUSR1 reads the volume again (the volume keys send it).
+ * SIGUSR2 reads everything again (the Wi-Fi, Bluetooth and sound menus send it).
  */
 #define _GNU_SOURCE
 #include <assert.h>
 #include <errno.h>
+#include <glob.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -45,12 +47,18 @@ enum { HEIGHT = 28, MARGIN = 16, GAP = 16, ICON_PX = 15, TITLE_MAX = 18, MAXSEG 
 #define I_LAUNCHER "\U000F003B"
 #define I_WINDOW "\U000F0614"
 #define I_BLUETOOTH "\U000F00AF"
-#define I_WIFI "\U000F05A9"
 #define I_WIFI_OFF "\U000F05AA"
+#define I_ETHERNET "\U000F0317"
 #define I_VOLUME "\U000F057E"
 #define I_MUTED "\U000F0581"
-#define I_BATTERY "\U000F0079"
 #define I_CHARGING "\U000F0084"
+
+/* Wi-Fi signal in four steps; battery charge in steps of ten, 0 to 100. */
+static const char *const wifi_icons[] = {"\U000F091F", "\U000F0922", "\U000F0925", "\U000F0928"};
+static const char *const battery_icons[] = {
+	"\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E",
+	"\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079",
+};
 
 static const char *const app_icons[][2] = {
 	{"foot", "\U000F018D"}, {"firefox", "\U000F0239"}, {"pcmanfm", "\U000F024B"},
@@ -61,8 +69,8 @@ static const char *const app_icons[][2] = {
 
 static struct {
 	char location[8], font[64], icons[64], wifi[32], battery[32], launcher[160];
-	char font_size[8];
-	pixman_color_t bg, surface, text, muted, accent, warn, critical;
+	char font_size[8], date[32], time[32];
+	pixman_color_t bg, surface, border, text, muted, accent, warn, critical;
 } cfg;
 
 struct toplevel {
@@ -92,14 +100,17 @@ struct buffer {
 	bool busy;
 };
 
-/* One piece of text on the bar. A click anywhere in [x0, x1 + gap) is a click on it. */
+/* One piece of text on the bar. Pieces with one group number are one item: an icon and
+ * its text. An item with an action lights up under the pointer and takes clicks. */
 struct seg {
 	char text[80];
 	bool icon;
 	const pixman_color_t *colour;
 	int gap;
+	int group;
 	const char *cmd;
 	struct toplevel *win;
+	bool volume;
 	int x0, x1;
 };
 
@@ -125,17 +136,20 @@ static struct {
 	int width; /* logical; 0 until the compositor has configured the surface */
 	bool pointer_inside;
 	int pointer_x;
+	int hover; /* group under the pointer when last drawn, -1 for none */
+	int scroll; /* wheel travel not yet turned into a volume step */
 } bar;
 
 static struct fcft_font *font_ui, *font_icons;
 static int font_scale;
 
 static struct seg segs[MAXSEG];
-static int nseg;
+static int nseg, group;
 static bool dirty = true;
 
 static char ssid[64];
-static bool wifi_present;
+static bool wifi_present, wired, bt_connected;
+static int wifi_level; /* 0 to 3 */
 static int volume = -1, volume_tries; /* -1: not known, nothing shown */
 static bool muted;
 static int battery = -1;
@@ -250,8 +264,9 @@ static bool command_output(const char *cmd, char *buf, size_t size)
 	return pclose(f) == 0;
 }
 
-/* The network name out of "iwctl station IF show"; empty when not connected. */
-static void parse_ssid(char *out, size_t size, const char *text)
+/* One value out of "iwctl station IF show", by its label; empty when the label is absent.
+ * "Connected network" is there only while connected. */
+static void iwctl_field(char *out, size_t size, const char *text, const char *key)
 {
 	char clean[2048];
 	size_t n = 0;
@@ -267,11 +282,10 @@ static void parse_ssid(char *out, size_t size, const char *text)
 	}
 	clean[n] = 0;
 	out[0] = 0;
-	static const char key[] = "Connected network";
 	char *v = strstr(clean, key);
 	if (!v)
 		return;
-	v += sizeof key - 1;
+	v += strlen(key);
 	v += strspn(v, " \t");
 	size_t len = strcspn(v, "\n");
 	char *two = strstr(v, "  "); /* the columns are padded with spaces */
@@ -285,17 +299,46 @@ static void parse_ssid(char *out, size_t size, const char *text)
 	out[len] = 0;
 }
 
-static void update_wifi(void)
+/* Signal in dBm to four steps. */
+static int rssi_level(int dbm)
 {
-	char path[96], buf[4096];
+	return dbm >= -55 ? 3 : dbm >= -67 ? 2 : dbm >= -78 ? 1 : 0;
+}
+
+/* True if a file matches the pattern; with value, only if one of them holds that line. */
+static bool any_file(const char *pattern, const char *value)
+{
+	glob_t g;
+	char buf[32];
+	bool found = false;
+	if (glob(pattern, 0, NULL, &g) == 0) {
+		for (size_t i = 0; i < g.gl_pathc && !found; i++)
+			found = !value || (read_line(g.gl_pathv[i], buf, sizeof buf) && !strcmp(buf, value));
+		globfree(&g);
+	}
+	return found;
+}
+
+/* Wi-Fi name and signal, a cable, a Bluetooth device. The sysfs reads cost nothing; iwctl
+ * is one short process, started on a kernel link event and once a minute while connected. */
+static void update_network(void)
+{
+	char path[96], buf[4096], rssi[32];
 	snprintf(path, sizeof path, "/sys/class/net/%s", cfg.wifi);
 	wifi_present = cfg.wifi[0] && access(path, F_OK) == 0;
 	ssid[0] = 0;
 	if (wifi_present) {
 		snprintf(path, sizeof path, "iwctl station %s show 2>/dev/null", cfg.wifi);
-		if (command_output(path, buf, sizeof buf))
-			parse_ssid(ssid, sizeof ssid, buf);
+		if (command_output(path, buf, sizeof buf)) {
+			iwctl_field(ssid, sizeof ssid, buf, "Connected network");
+			iwctl_field(rssi, sizeof rssi, buf, "RSSI");
+			wifi_level = rssi[0] ? rssi_level(atoi(rssi)) : 3;
+		}
 	}
+	wired = any_file("/sys/class/net/e*/operstate", "up");
+	/* shortcut: "connected" only. Whether the adapter is switched on is not shown: rfkill
+	 * does not follow bluetoothctl's power switch, and asking BlueZ needs D-Bus. */
+	bt_connected = any_file("/sys/class/bluetooth/hci*:*", NULL);
 	dirty = true;
 }
 
@@ -319,14 +362,18 @@ static void update_volume(void)
 static void update_battery(void)
 {
 	char path[128], buf[32];
+	/* A name under /sys/class/power_supply, or a whole directory (tests use one). */
+	const char *dir = cfg.battery[0] == '/' ? "" : "/sys/class/power_supply/";
 	battery = -1;
 	if (!cfg.battery[0])
 		return;
-	snprintf(path, sizeof path, "/sys/class/power_supply/%s/capacity", cfg.battery);
+	snprintf(path, sizeof path, "%s%s/capacity", dir, cfg.battery);
 	if (!read_line(path, buf, sizeof buf))
 		return;
 	battery = atoi(buf);
-	snprintf(path, sizeof path, "/sys/class/power_supply/%s/status", cfg.battery);
+	if (battery > 100)
+		battery = 100;
+	snprintf(path, sizeof path, "%s%s/status", dir, cfg.battery);
 	charging = read_line(path, buf, sizeof buf) && strcmp(buf, "Charging") == 0;
 }
 
@@ -350,6 +397,10 @@ static void tick(void)
 {
 	update_volume();
 	update_battery();
+	if (ssid[0])
+		update_network(); /* the signal changes without a link event */
+	else
+		bt_connected = any_file("/sys/class/bluetooth/hci*:*", NULL);
 	dirty = true;
 	arm_timer();
 }
@@ -366,6 +417,7 @@ static struct seg *add(const char *text, bool icon, const pixman_color_t *colour
 	s->icon = icon;
 	s->colour = colour;
 	s->gap = gap;
+	s->group = group;
 	return s;
 }
 
@@ -381,42 +433,50 @@ static const char *icon_for(const char *app)
 static int build(void)
 {
 	char buf[80];
-	nseg = 0;
+	nseg = group = 0;
 	add(I_LAUNCHER, true, &cfg.text, 30)->cmd = cfg.launcher;
 	/* Room for the right side is kept by stopping well before MAXSEG. */
 	for (struct toplevel *t = toplevels; t && nseg < MAXSEG - 16; t = t->next) {
 		const pixman_color_t *c = t->active ? &cfg.text : &cfg.muted;
+		group++;
 		add(icon_for(t->app), true, &cfg.text, 6)->win = t;
 		truncate_chars(buf, sizeof buf, t->title, TITLE_MAX);
 		add(buf, false, c, GAP)->win = t;
 	}
 	int left = nseg;
 
-	add(I_BLUETOOTH, true, &cfg.muted, GAP)->cmd = "bt-menu";
+	group++;
+	add(I_BLUETOOTH, true, bt_connected ? &cfg.accent : &cfg.muted, GAP)->cmd = "bt-menu";
+	group++;
+	if (wired)
+		add(I_ETHERNET, true, &cfg.text, wifi_present ? 10 : GAP)->cmd = "wifi-menu";
 	if (wifi_present && ssid[0]) {
-		add(I_WIFI, true, &cfg.text, 4)->cmd = "wifi-menu";
+		add(wifi_icons[wifi_level], true, &cfg.text, 4)->cmd = "wifi-menu";
 		add(ssid, false, &cfg.text, GAP)->cmd = "wifi-menu";
 	} else if (wifi_present) {
 		add(I_WIFI_OFF, true, &cfg.muted, GAP)->cmd = "wifi-menu";
 	}
+	group++;
 	if (volume >= 0 && muted) {
-		add(I_MUTED, true, &cfg.muted, GAP);
+		add(I_MUTED, true, &cfg.muted, GAP)->volume = true;
 	} else if (volume >= 0) {
-		add(I_VOLUME, true, &cfg.text, 4);
+		add(I_VOLUME, true, &cfg.text, 4)->volume = true;
 		snprintf(buf, sizeof buf, "%d%%", volume);
-		add(buf, false, &cfg.text, GAP);
+		add(buf, false, &cfg.text, GAP)->volume = true;
 	}
+	group++;
 	if (battery >= 0) {
-		add(charging ? I_CHARGING : I_BATTERY, true, &cfg.text, 4);
+		add(charging ? I_CHARGING : battery_icons[battery / 10], true, &cfg.text, 4);
 		snprintf(buf, sizeof buf, "%d%%", battery);
 		add(buf, false, battery <= 10 ? &cfg.critical : battery <= 20 ? &cfg.warn : &cfg.text, GAP);
 	}
 	segs[nseg - 1].gap += 8;
+	group++;
 	time_t now = time(NULL);
 	struct tm *tm = localtime(&now);
-	strftime(buf, sizeof buf, "%d/%m/%Y", tm);
+	strftime(buf, sizeof buf, cfg.date, tm);
 	add(buf, false, &cfg.muted, 8);
-	strftime(buf, sizeof buf, "%H:%M", tm);
+	strftime(buf, sizeof buf, cfg.time, tm);
 	add(buf, false, &cfg.text, 0);
 	return left;
 }
@@ -463,6 +523,53 @@ static struct buffer *buffer_get(int w, int h)
 	return b;
 }
 
+/* The item with an action at this x (buffer pixels), as its group number; -1 for none. */
+static int group_at(int x)
+{
+	int s = bar.out ? bar.out->scale : 1;
+	for (int i = 0; i < nseg; i++)
+		if (x >= segs[i].x0 - 6 * s && x < segs[i].x1 + (segs[i].gap > 6 ? 6 : segs[i].gap) * s &&
+				(segs[i].cmd || segs[i].win || segs[i].volume))
+			return segs[i].group;
+	return -1;
+}
+
+static uint32_t rgb(const pixman_color_t *c)
+{
+	return (uint32_t)(c->red >> 8) << 16 | (uint32_t)(c->green >> 8) << 8 | (c->blue >> 8);
+}
+
+/* A filled rectangle with round corners, drawn straight on the bar's background colour.
+ * The corner pixels are blended by how much of each lies inside the circle (4 x 4 samples). */
+static void rounded(struct buffer *b, int x, int y, int w, int h, int r, const pixman_color_t *c)
+{
+	if (x < 0 || y < 0 || x + w > b->w || y + h > b->h || w < 2 * r || h < 2 * r)
+		return;
+	pixman_image_fill_rectangles(PIXMAN_OP_SRC, b->pix, c, 2, (pixman_rectangle16_t[]){
+		{(int16_t)(x + r), (int16_t)y, (uint16_t)(w - 2 * r), (uint16_t)h},
+		{(int16_t)x, (int16_t)(y + r), (uint16_t)w, (uint16_t)(h - 2 * r)}});
+	uint32_t fg = rgb(c), bg = rgb(&cfg.surface), *pixels = b->data;
+	for (int cy = 0; cy < r; cy++) {
+		for (int cx = 0; cx < r; cx++) {
+			int inside = 0;
+			for (int sy = 0; sy < 4; sy++) {
+				for (int sx = 0; sx < 4; sx++) {
+					/* distance from the circle's centre, in eighths of a pixel */
+					int dx = 8 * (r - cx) - 2 * sx - 1, dy = 8 * (r - cy) - 2 * sy - 1;
+					inside += dx * dx + dy * dy <= 64 * r * r;
+				}
+			}
+			uint32_t mixed = 0;
+			for (int shift = 0; shift < 24; shift += 8)
+				mixed |= (((fg >> shift & 255) * inside + (bg >> shift & 255) * (16 - inside)) / 16) << shift;
+			pixels[(y + cy) * b->w + x + cx] = mixed;
+			pixels[(y + cy) * b->w + x + w - 1 - cx] = mixed;
+			pixels[(y + h - 1 - cy) * b->w + x + cx] = mixed;
+			pixels[(y + h - 1 - cy) * b->w + x + w - 1 - cx] = mixed;
+		}
+	}
+}
+
 static void draw(void)
 {
 	if (!dirty || !bar.surface || !bar.width)
@@ -502,18 +609,40 @@ static void draw(void)
 
 	pixman_image_fill_rectangles(PIXMAN_OP_SRC, b->pix, &cfg.surface, 1,
 		&(pixman_rectangle16_t){0, 0, (uint16_t)w, (uint16_t)h});
-	for (int i = 0; i < nseg; i++) {
-		if (i >= shown && i < left) {
-			segs[i].x0 = segs[i].x1 = -1;
-			segs[i].gap = 0;
-			continue;
+	for (int i = shown; i < left; i++) {
+		segs[i].x0 = segs[i].x1 = -100 * s;
+		segs[i].gap = 0;
+	}
+	/* The item under the pointer gets a tile behind it. */
+	bar.hover = bar.pointer_inside ? group_at(bar.pointer_x * s) : -1;
+	if (bar.hover >= 0) {
+		int x0 = w, x1 = 0;
+		for (int i = 0; i < nseg; i++) {
+			if (segs[i].group != bar.hover || segs[i].x1 < 0)
+				continue;
+			x0 = segs[i].x0 < x0 ? segs[i].x0 : x0;
+			x1 = segs[i].x1 > x1 ? segs[i].x1 : x1;
 		}
+		rounded(b, x0 - 6 * s, 3 * s, x1 - x0 + 12 * s, h - 6 * s, 6 * s, &cfg.border);
+	}
+	for (int i = 0; i < nseg; i++) {
+		if (i >= shown && i < left)
+			continue;
 		draw_text(b->pix, segs[i].icon ? font_icons : font_ui, segs[i].x0, h, segs[i].text, segs[i].colour);
 		/* The focused window: a line under its icon and title. */
 		if (segs[i].win && segs[i].win->active && !segs[i].icon)
 			pixman_image_fill_rectangles(PIXMAN_OP_SRC, b->pix, &cfg.accent, 1,
 				&(pixman_rectangle16_t){(int16_t)segs[i - 1].x0, (int16_t)(h - 2 * s),
 					(uint16_t)(segs[i].x1 - segs[i - 1].x0), (uint16_t)(2 * s)});
+	}
+
+	/* For tests: where each item is, in logical pixels, so a script can point at it. */
+	const char *dump = getenv("CERVINO_BAR_DUMP");
+	FILE *f = dump ? fopen(dump, "w") : NULL;
+	if (f) {
+		for (int i = 0; i < nseg; i++)
+			fprintf(f, "%d %d %d %s\n", segs[i].group, segs[i].x0 / s, segs[i].x1 / s, segs[i].icon ? "icon" : segs[i].text);
+		fclose(f);
 	}
 
 	wl_surface_set_buffer_scale(bar.surface, s);
@@ -544,22 +673,49 @@ static void spawn(const char *cmd)
 		waitpid(pid, NULL, 0);
 }
 
-static void click(int x)
+/* Run a wpctl command on the default output and show the result at once. */
+static void set_volume(const char *what)
 {
-	x *= bar.out->scale;
+	char cmd[96];
+	snprintf(cmd, sizeof cmd, "wpctl %s >/dev/null 2>&1", what);
+	if (system(cmd) == 0)
+		update_volume();
+}
+
+/* Left: focus a window (the focused one is minimized instead), run an item's command,
+ * mute. Middle: close a window. Right: the sound menu. */
+static void click(int x, uint32_t button)
+{
+	int g = group_at(x * bar.out->scale);
 	for (int i = 0; i < nseg; i++) {
 		struct seg *s = &segs[i];
-		if (x < s->x0 || x >= s->x1 + s->gap * bar.out->scale)
+		if (s->group != g)
 			continue;
-		if (s->win) {
+		if (s->win && button == BTN_MIDDLE) {
+			zwlr_foreign_toplevel_handle_v1_close(s->win->handle);
+		} else if (s->win && button == BTN_LEFT && s->win->active) {
+			zwlr_foreign_toplevel_handle_v1_set_minimized(s->win->handle);
+		} else if (s->win && button == BTN_LEFT) {
 			if (s->win->minimized)
 				zwlr_foreign_toplevel_handle_v1_unset_minimized(s->win->handle);
 			zwlr_foreign_toplevel_handle_v1_activate(s->win->handle, seat);
-		} else if (s->cmd) {
+		} else if (s->volume && button == BTN_LEFT) {
+			set_volume("set-mute @DEFAULT_AUDIO_SINK@ toggle");
+		} else if (s->volume && button == BTN_RIGHT) {
+			spawn("sound-menu");
+		} else if (s->cmd && button == BTN_LEFT) {
 			spawn(s->cmd);
 		}
 		return;
 	}
+}
+
+/* Redraw when the pointer has moved onto another item, or off one. */
+static void hover_changed(void)
+{
+	int now = bar.pointer_inside && bar.out ? group_at(bar.pointer_x * bar.out->scale) : -1;
+	if (now != bar.hover)
+		dirty = true;
 }
 
 static void pointer_enter(void *data, struct wl_pointer *p, uint32_t serial, struct wl_surface *surface,
@@ -573,22 +729,47 @@ static void pointer_enter(void *data, struct wl_pointer *p, uint32_t serial, str
 		wp_cursor_shape_device_v1_set_shape(dev, serial, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT);
 		wp_cursor_shape_device_v1_destroy(dev);
 	}
+	bar.scroll = 0;
+	hover_changed();
 }
 static void pointer_leave(void *data, struct wl_pointer *p, uint32_t serial, struct wl_surface *surface)
 {
 	bar.pointer_inside = false;
+	hover_changed();
 }
 static void pointer_motion(void *data, struct wl_pointer *p, uint32_t time, wl_fixed_t x, wl_fixed_t y)
 {
 	bar.pointer_x = wl_fixed_to_int(x);
+	hover_changed();
 }
 static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, uint32_t time,
 		uint32_t button, uint32_t state)
 {
-	if (bar.pointer_inside && bar.surface && button == BTN_LEFT && state == WL_POINTER_BUTTON_STATE_PRESSED)
-		click(bar.pointer_x);
+	if (bar.pointer_inside && bar.surface && state == WL_POINTER_BUTTON_STATE_PRESSED)
+		click(bar.pointer_x, button);
 }
-static void pointer_axis(void *data, struct wl_pointer *p, uint32_t time, uint32_t axis, wl_fixed_t value) {}
+/* The wheel over the volume: one notch (15 units) is 5%. A touchpad sends many small
+ * events, so the travel is added up first. */
+static void pointer_axis(void *data, struct wl_pointer *p, uint32_t time, uint32_t axis, wl_fixed_t value)
+{
+	if (axis != WL_POINTER_AXIS_VERTICAL_SCROLL || !bar.pointer_inside || !bar.out)
+		return;
+	int g = group_at(bar.pointer_x * bar.out->scale);
+	bool on_volume = false;
+	for (int i = 0; i < nseg; i++)
+		on_volume |= segs[i].group == g && segs[i].volume;
+	if (!on_volume)
+		return;
+	bar.scroll += wl_fixed_to_int(value * 4); /* quarter units, so slow travel is not lost */
+	while (bar.scroll <= -60) {
+		set_volume("set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+");
+		bar.scroll += 60;
+	}
+	while (bar.scroll >= 60) {
+		set_volume("set-volume @DEFAULT_AUDIO_SINK@ 5%-");
+		bar.scroll -= 60;
+	}
+}
 static void pointer_frame(void *data, struct wl_pointer *p) {}
 static void pointer_axis_source(void *data, struct wl_pointer *p, uint32_t source) {}
 static void pointer_axis_stop(void *data, struct wl_pointer *p, uint32_t time, uint32_t axis) {}
@@ -713,6 +894,7 @@ static void bar_create(void)
 		return;
 	bool bottom = strcmp(cfg.location, "bottom") == 0;
 	bar.out = outputs;
+	bar.hover = -1;
 	bar.surface = wl_compositor_create_surface(compositor);
 	bar.layer = zwlr_layer_shell_v1_get_layer_surface(shell, bar.surface, bar.out->wl,
 		ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "panel");
@@ -879,6 +1061,8 @@ static void load_config(const char *path)
 		{"bg", NULL, 0, &cfg.bg}, {"surface", NULL, 0, &cfg.surface}, {"text", NULL, 0, &cfg.text},
 		{"muted", NULL, 0, &cfg.muted}, {"accent", NULL, 0, &cfg.accent},
 		{"warn", NULL, 0, &cfg.warn}, {"critical", NULL, 0, &cfg.critical},
+		{"border", NULL, 0, &cfg.border},
+		{"date", cfg.date, sizeof cfg.date, NULL}, {"time", cfg.time, sizeof cfg.time, NULL},
 	};
 	FILE *f = fopen(path, "r");
 	if (!f) {
@@ -904,6 +1088,10 @@ static void load_config(const char *path)
 	fclose(f);
 	if (!cfg.font[0] || !cfg.icons[0] || !cfg.font_size[0])
 		die("bar.conf names no font");
+	if (!cfg.date[0])
+		strcpy(cfg.date, "%d/%m/%Y");
+	if (!cfg.time[0])
+		strcpy(cfg.time, "%H:%M");
 }
 
 static void self_test(void)
@@ -917,9 +1105,11 @@ static void self_test(void)
 	assert(!strcmp(buf, "abc"));
 	truncate_chars(buf, 8, "abcdefghij", 9);
 	assert(strlen(buf) < 8);
-	parse_ssid(buf, sizeof buf, "  Scanning   no\n\033[1m  Connected network\033[0m     Casa Rossi          \n  Frequency  5180\n");
+	iwctl_field(buf, sizeof buf, "  Scanning   no\n\033[1m  Connected network\033[0m     Casa Rossi          \n  Frequency  5180\n  RSSI   -61 dBm   \n", "Connected network");
 	assert(!strcmp(buf, "Casa Rossi"));
-	parse_ssid(buf, sizeof buf, "  State   disconnected\n");
+	iwctl_field(buf, sizeof buf, "  RSSI   -61 dBm   \n", "RSSI");
+	assert(atoi(buf) == -61 && rssi_level(-61) == 2 && rssi_level(-90) == 0 && rssi_level(-40) == 3);
+	iwctl_field(buf, sizeof buf, "  State   disconnected\n", "Connected network");
 	assert(!buf[0]);
 	pixman_color_t c = colour("0A84FF");
 	assert(c.red == 0x0a0a && c.green == 0x8484 && c.blue == 0xffff);
@@ -946,6 +1136,7 @@ int main(int argc, char **argv)
 	sigset_t mask;
 	sigemptyset(&mask);
 	sigaddset(&mask, SIGUSR1);
+	sigaddset(&mask, SIGUSR2);
 	sigprocmask(SIG_BLOCK, &mask, NULL);
 	int signal_fd = signalfd(-1, &mask, SFD_CLOEXEC);
 	timer_fd = timerfd_create(CLOCK_REALTIME, TFD_CLOEXEC);
@@ -968,7 +1159,7 @@ int main(int argc, char **argv)
 	for (struct output *o = outputs; o; o = o->next)
 		bg_create(o);
 	bar_create();
-	update_wifi();
+	update_network();
 	tick();
 
 	struct pollfd fds[] = {
@@ -1000,13 +1191,19 @@ int main(int argc, char **argv)
 			tick();
 		}
 		if (fds[2].revents & POLLIN) {
-			if (read(signal_fd, scratch, sizeof(struct signalfd_siginfo)) > 0)
+			struct signalfd_siginfo info;
+			if (read(signal_fd, &info, sizeof info) > 0) {
 				update_volume();
+				if (info.ssi_signo == SIGUSR2) {
+					update_battery();
+					update_network();
+				}
+			}
 		}
 		if (fds[3].revents & POLLIN) {
 			while (recv(link_fd, scratch, sizeof scratch, 0) > 0)
 				;
-			update_wifi();
+			update_network();
 		}
 	}
 	return 0;

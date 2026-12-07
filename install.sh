@@ -124,7 +124,7 @@ put() {
 	put "$here/system/$f" "/$f" "$mode"
 done
 put "$here/bin/usb-mount" /usr/local/sbin/usb-mount 755
-for f in battery-watch wifi-menu bt-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher; do
+for f in battery-watch wifi-menu bt-menu sound-menu app-menu theme-toggle cervino-settings idle-lock appimage-sync launcher; do
 	put "$here/bin/$f" "/usr/local/bin/$f" 755
 done
 # The bar is a C program of our own (src/cervino-bar.c). The ISO carries it compiled

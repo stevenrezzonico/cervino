@@ -87,4 +87,36 @@ rm "$t/ai/Applications/My App-1.2-x86_64.AppImage"
 HOME=$t/ai XDG_DATA_HOME='' sh bin/appimage-sync
 [ ! -f "$e" ] || fail "appimage-sync: stale entry kept"
 
+# sound-menu: the outputs and inputs of "wpctl status" become rows; warnings are ignored.
+mkdir -p "$t/stub"
+cat >"$t/stub/wpctl" <<'EOF'
+#!/bin/sh
+[ "$1" = status ] || exit 0
+echo "W mod.rt: RTKit error" >&2
+cat <<'EOS'
+PipeWire 'pipewire-0' [1.6.8]
+ └─ Clients:
+        33. WirePlumber
+Audio
+ ├─ Devices:
+ │      50. Built-in Audio                      [alsa]
+ ├─ Sinks:
+ │  *   54. Built-in Audio Analog Stereo        [vol: 0.40]
+ │      61. HDMI 1                              [vol: 1.00]
+ ├─ Sources:
+ │  *   55. Built-in Audio Analog Stereo        [vol: 1.00]
+ └─ Streams:
+Video
+ ├─ Sources:
+ │      70. Camera
+EOS
+EOF
+printf '#!/bin/sh\ncat >"%s/menu"\nexit 1\n' "$t" >"$t/stub/fuzzel"
+chmod +x "$t/stub/wpctl" "$t/stub/fuzzel"
+PATH="$t/stub:$PATH" sh bin/sound-menu
+[ "$(cat "$t/menu")" = "Output: Built-in Audio Analog Stereo  ●	54
+Output: HDMI 1	61
+Input: Built-in Audio Analog Stereo  ●	55
+Mute microphone	mic" ] || fail "sound-menu rows"
+
 echo "all checks passed"
