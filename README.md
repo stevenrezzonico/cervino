@@ -4,8 +4,9 @@ Scripts and configuration that take a fresh Alpine Linux `sys` install on x86_64
 very light Wayland desktop: labwc, a small bar of its own, foot, fuzzel, mako, pipewire, iwd.
 No display manager, no elogind, no polkit, no NetworkManager.
 
-The end goal is a distro based on Alpine. For now it is install scripts, developed
-and tested in a QEMU virtual machine. Differences from the design document are in
+The end goal is a distro based on Alpine. For now it is install scripts and an offline installer
+ISO ([releases](https://github.com/stevenrezzonico/cervino/releases)), developed and tested in a
+QEMU virtual machine. Differences from the design document are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ![Desktop with a file manager and a terminal](docs/screenshots/30-desktop.png)
@@ -14,13 +15,15 @@ and tested in a QEMU virtual machine. Differences from the design document are i
 |---|---|
 | ![Launcher opened from the bar button](docs/screenshots/31-start-menu.png) Launcher, opened from the bar button | ![Settings menu](docs/screenshots/32-settings.png) Settings |
 | ![Light mode](docs/screenshots/33-light.png) Light mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
+| ![Green accent colour](docs/screenshots/34-accent-green.png) Accent colour, one of six | ![Background picker over a picture background](docs/screenshots/35-background.png) Background picture |
 
 More in [docs/screenshots](docs/screenshots).
 
 ## Install from the ISO
 
-Every push to `main` builds the ISO on GitHub (Actions, workflow "ISO"; download it from the
-run's artifacts), and a tag `v*` publishes it as a release. Locally,
+Download `cervino.iso` from the [latest release](https://github.com/stevenrezzonico/cervino/releases/latest)
+and check it against `cervino.iso.sha256`. Every push to `main` also builds the ISO on GitHub
+(Actions, workflow "ISO"; download it from the run's artifacts), and a tag `v*` publishes it as a release. Locally,
 `sh vm/iso.sh build` makes `cervino.iso`: the stock Alpine 3.24.4 "standard" ISO, boot
 records untouched, plus every package the desktop needs. No network is needed to install.
 
@@ -54,8 +57,8 @@ On a fresh Alpine install with the community repository enabled:
 Both scripts are safe to re-run. `install.sh` copies every file it replaces to
 `/var/backups/cervino/<timestamp>/`; `user.sh` copies to `~/.cervino-backup/<timestamp>/`.
 
-Wi-Fi: `iwctl station wlan0 scan`, then `iwctl station wlan0 connect <network>`.
-Bluetooth: `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
+Wi-Fi and Bluetooth: click their icons in the bar. In a terminal: `iwctl station wlan0 scan`, then
+`iwctl station wlan0 connect <network>`; `bluetoothctl`. USB sticks mount under `/media/<name>`; unmount with
 `doas usb-mount remove <name>` (for example `sdb1`). Suspend: `doas zzz`. Power off: `doas poweroff`. Restart: `doas reboot`.
 
 ## Key bindings
@@ -163,64 +166,67 @@ colours until they are started again.
 
 ### Measured
 
-4 December 2026, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM, virtio-gpu
-without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Output of `sh vm/accept.sh`, which runs
-`bin/measure.sh` over SSH 60 s after a tty1 login on a fresh install:
+7 December 2026, release v0.3.0, **QEMU/KVM virtual machine, not a laptop** (2 vCPU, 2 GB RAM,
+virtio-gpu without GL, Alpine 3.24.4, `linux-lts` 6.18.66). Installed from the ISO without
+network, BIOS boot (`sh vm/iso.sh test`), with the applications of `packages/apps.list`.
+`bin/measure.sh` runs 60 s after a tty1 login:
 
 ```
 == idle memory (free -m, 'used'; target about 143 MB, acceptable 120-175)
-178 MB used of 1972 MB
+173 MB used of 1972 MB
 
 == resident processes, kernel threads excluded (target about 24)
-27
-acpid bluetoothd crond dbus-daemonx2 dbus-run-sessio gettyx2 init iwd labwc login ntpd pipewire
-pipewire-pulse seatd sh sshd sshd-sessionx2 swaybg swayidle syslogd udevd udhcpc wireplumber yambar
+23
+acpid bluetoothd cervino-bar crond dbus-daemonx2 dbus-run-sessio getty init iwd labwc loginx2 ntpd
+pipewire pipewire-pulse seatd shx2 swayidle syslogd udevd wireplumber
 
 == ten largest processes by PSS
-  127.8 MB  labwc
-   37.3 MB  wireplumber
-    8.3 MB  yambar
-    3.5 MB  pipewire
-    2.6 MB  swaybg
-    2.2 MB  sshd-session
-    2.0 MB  sshd
-    2.0 MB  sshd-session
-    1.9 MB  pipewire-pulse
-    1.6 MB  udevd
+  154.3 MB  labwc
+    9.2 MB  wireplumber
+    4.4 MB  cervino-bar
+    3.7 MB  pipewire
+    2.1 MB  pipewire-pulse
+    2.0 MB  udevd
+    1.4 MB  bluetoothd
+    1.3 MB  iwd
+    0.4 MB  swayidle
+    0.4 MB  dbus-daemon
+
+== labwc by mapped file, 1 MB and above
+   62.9 MB  /usr/lib/libLLVM.so.22.1
+   59.1 MB  (not a file)
+   12.4 MB  /usr/lib/libgallium-26.1.6.so
+    2.4 MB  /usr/lib/librsvg-2.so.2.62.3
+    1.9 MB  /usr/lib/libstdc++.so.6.0.34
+    1.7 MB  /usr/share/fonts/inter/Inter.ttc
+    1.0 MB  /usr/lib/libwlroots-0.20.so
 
 == disk used by the system (target 1.1-1.4 GB)
-/: 1189 MB
+/: 1283 MB
 /boot: 39 MB
-total: 1228 MB
+total: 1322 MB
 
 == never-install packages
 none present
 ```
 
-4 December 2026, same VM, installed from the ISO without network (`sh vm/iso.sh test`),
-with the applications of `packages/apps.list`, BIOS boot and UEFI boot (OVMF): **160 to 180 MB** idle
-(160, 160, 164, 171 and 180 over five installs; `sh vm/accept.sh` on the same tree gave 178, so two of
-six runs are above the 175 MB ceiling. Within one boot the figure does not move: 168, 167, 168 MB at 60, 180 and 300 s.
-The difference is between boots and is not in any process; its cause is not found), **25** processes (two `sh`
-and one `login` belong to the measurement, one `getty` to the serial console the test
-installs over), **1224 MB** on disk (1247 MB with UEFI), no never-install package. The applications add about
-140 MB of disk and no process at idle.
+The same ISO with UEFI boot (OVMF): **155 MB** idle, **23** processes, **1345 MB** on disk.
 
 How to read it:
 
-- **Memory.** labwc's 128 MB is Mesa's software OpenGL (llvmpipe), because the VM has no GPU.
-  With `WLR_RENDERER=pixman` in the same VM labwc used 32.5 MB and the total was 129 MB.
-  A laptop GPU will give a third figure; measure it there.
-  Since 7 December 2026 wireplumber runs without its libcamera monitor: 9.1 MB in place of 37.3 MB.
-  The VM total stayed at 167 MB, because labwc holds the same LLVM pages there.
-  Since the same day `cervino-bar` (4.3 MB at idle) stands in for yambar and swaybg (8.2 and 2.7 MB).
-- **Processes.** 27 counted. Three belong to the measurement (two `sshd-session`, `sh`), which
-  leaves 24. Before the owner's cuts it was 29: `install.sh` now drops the gettys on tty3 to tty6
-  and the two `logger` processes of seatd and iwd. `crond` and `sshd` are still there.
-- **Disk.** 1228 MB with the applications, and without firmware, microcode or a VA-API driver: a laptop's
-  hardware list will add to it.
-- `bin/verify.sh` in the VM: 14 checks pass. Brightness and VA-API fail (no such hardware),
-  Wi-Fi fails unless the simulated radios are loaded.
+- **Memory.** Of labwc's 154 MB, 75 MB are LLVM and Mesa's software OpenGL (llvmpipe), because the
+  VM has no GPU. A laptop GPU driver will give another figure; measure it there. The idle total
+  differs between boots of one install (155 to 180 MB seen); within one boot it does not move. The
+  cause is not found, and it is in no process.
+- **Bar and background.** `cervino-bar` (4.4 MB) stands in for yambar and swaybg (8.2 and 2.7 MB).
+  A background picture adds about 5 MB to labwc at 1280x800; the plain colour adds nothing.
+- **wireplumber** runs without its libcamera monitor: 9.2 MB in place of 37.3 MB.
+- **Processes.** 23 counted. Two `sh` and one `login` belong to the measurement and one `getty` to
+  the serial console the test installs over. An install through the ISO's menus has no `sshd`.
+- **Disk.** 1322 MB with the applications and the firmware the VM asks for; a laptop's hardware
+  list will change it.
+- `bin/verify.sh` in the VM: 14 checks pass. Brightness and VA-API fail (no such hardware);
+  Wi-Fi and DNS fail in the ISO test, which has no network.
 
 ### Enabled services
 
