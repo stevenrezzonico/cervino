@@ -31,6 +31,16 @@ echo "== ten largest processes by PSS"
 echo "$procs" | sort -rn | head -n 10 | awk '{ printf "%7.1f MB  %s (pid %s)\n", $1 / 1024, $3, $2 }'
 [ "$(id -u)" -eq 0 ] || echo "(not root: PSS of other users' processes shows as 0)"
 
+# Tells labwc's own memory from the graphics driver's (libLLVM is Mesa's software renderer).
+p=$(pgrep -x labwc | head -n 1)
+if [ -n "$p" ] && [ -r "/proc/$p/smaps" ]; then
+	echo
+	echo "== labwc by mapped file, 1 MB and above"
+	awk '/^[0-9a-f]+-[0-9a-f]+ / { f = $6 == "" ? "(not a file)" : $6 }
+		/^Pss:/ { a[f] += $2 }
+		END { for (k in a) if (a[k] >= 1024) printf "%7.1f MB  %s\n", a[k] / 1024, k }' "/proc/$p/smaps" | sort -rn
+fi
+
 echo
 echo "== disk used by the system (target 1.1-1.4 GB)"
 df -m / /boot 2>/dev/null | awk 'NR > 1 && !seen[$1]++ { sum += $3; printf "%s: %d MB\n", $6, $3 } END { print "total: " sum " MB" }'

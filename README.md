@@ -135,7 +135,7 @@ colours until they are started again.
 ## Checking a machine
 
 - `doas sh bin/measure.sh`: idle memory, process count, disk, largest processes,
-  forbidden packages. Run it 60 s after login with nothing open.
+  what fills labwc (its own memory or the graphics driver's), forbidden packages. Run it 60 s after login with nothing open.
 - `sh bin/verify.sh`: PASS or FAIL for session bus, audio, Wi-Fi, DNS, Bluetooth,
   brightness, zram, VA-API, and on-demand start of mako, the portal and Xwayland.
 
