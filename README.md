@@ -223,6 +223,12 @@ The same ISO with UEFI boot (OVMF): **155 MB** idle, **23** processes, **1345 MB
 Since then (WhiteSur icons in place of Papirus, zathura removed, Nimbus Sans added), same test:
 **166 MB**, 23 processes, **1265 MB** with BIOS boot; **162 MB**, 23 processes, **1288 MB** with UEFI.
 
+With `cervino-wm`, our own compositor, in place of labwc (branch `cervino-wm`, 7 December 2026), same test:
+**155 MB**, 23 processes, **1262 MB** with BIOS boot; **148 MB**, 23 processes, **1285 MB** with UEFI. The compositor
+itself is 135 and 133 MB (labwc: 154 MB), of which 63 MB are LLVM and 12 MB Mesa. Started alone on the screen with one
+terminal, `cervino-wm` took 117 to 127 MB over four starts and tinywl, the smallest wlroots compositor there is, 122 MB:
+what is left is the software renderer, not the compositor. The listing above is still the labwc one.
+
 How to read it:
 
 - **Memory.** Of labwc's 154 MB, 75 MB are LLVM and Mesa's software OpenGL (llvmpipe), because the
