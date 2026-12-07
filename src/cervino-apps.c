@@ -14,12 +14,14 @@
  */
 #define _GNU_SOURCE
 #include <assert.h>
+#include <fcntl.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <linux/input-event-codes.h>
@@ -32,7 +34,6 @@
 
 /* Logical pixels; the output scale is applied when drawing. */
 enum { CELL_W = 136, CELL_H = 128, ICON = 72, EDGE = 48, MAX_COLS = 8, MAX_ROWS = 5, MAX_THEMES = 8 };
-#define DIM 0.96 /* how much of the desktop the background colour hides */
 
 struct rgb { double r, g, b; };
 
@@ -170,7 +171,8 @@ static bool resolve(const char *icon, char *out, size_t size)
 	static const char *const dirs[] = {
 		"apps", "apps/scalable", "scalable/apps", "256x256/apps", "128x128/apps", "96x96/apps",
 		"64x64/apps", "48x48/apps", "categories/scalable", "places/scalable", "preferences/scalable",
-		"categories/32", "places/64", "places/48", "preferences/32", "scalable/categories", "scalable/places",
+		"mimes/scalable", "categories/32", "places/64", "places/48", "preferences/32", "scalable/categories",
+		"scalable/places",
 	};
 	static const char *const types[] = {"svg", "png"};
 	if (!icon[0])
@@ -379,10 +381,9 @@ static void draw(void)
 	cairo_surface_t *target = cairo_image_surface_create_for_data(b->data, CAIRO_FORMAT_ARGB32, b->w, b->h, b->w * 4);
 	cairo_t *cr = cairo_create(target);
 	cairo_scale(cr, scale, scale);
-	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_rgba(cr, cfg.bg.r, cfg.bg.g, cfg.bg.b, DIM);
+	/* Solid: there is no blur to be had, and windows showing through fight the labels. */
+	cairo_set_source_rgb(cr, cfg.bg.r, cfg.bg.g, cfg.bg.b);
 	cairo_paint(cr);
-	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 
 	PangoLayout *label = text_layout(cr, 1), *letter = text_layout(cr, 2.4);
 	int per_page = cols * rows;
@@ -722,15 +723,30 @@ static void self_test(void)
 	puts("cervino-apps: self-test passed");
 }
 
+/* One grid at a time: a second click on the button while the first grid is still
+ * starting must not put another one behind it. The lock ends with this process, and
+ * the application it becomes does not get it. */
+static bool alone(void)
+{
+	const char *dir = getenv("XDG_RUNTIME_DIR");
+	char path[512];
+	snprintf(path, sizeof path, "%s/cervino-apps.lock", dir ? dir : "/tmp");
+	int fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+	return fd < 0 || flock(fd, LOCK_EX | LOCK_NB) == 0;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "--test")) {
 		self_test();
 		return 0;
 	}
+	bool icons = argc > 1 && !strcmp(argv[1], "--icons");
+	if (!icons && !alone())
+		return 0;
 	add_theme("Cervino", 0);
 	load_apps();
-	if (argc > 1 && !strcmp(argv[1], "--icons")) {
+	if (icons) {
 		for (int i = 0; i < napps; i++) {
 			char path[1024];
 			bool found = resolve(apps[i].icon, path, sizeof path);
