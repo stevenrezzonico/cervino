@@ -986,6 +986,8 @@ static void new_popup(struct wl_listener *listener, void *data)
 static void arrange(struct output *o)
 {
 	struct wlr_box full, usable;
+	if (!o) /* a menu whose screen is gone */
+		return;
 	wlr_output_layout_get_box(layout, o->wlr, &full);
 	if (wlr_box_empty(&full))
 		return;
@@ -1010,7 +1012,7 @@ static void arrange(struct output *o)
 static void layer_commit(struct wl_listener *listener, void *data)
 {
 	struct layer *l = wl_container_of(listener, l, commit);
-	if (l->surface->initial_commit || l->surface->current.committed) {
+	if (l->output && (l->surface->initial_commit || l->surface->current.committed)) {
 		struct wlr_scene_tree *want = layer_tree[l->surface->current.layer];
 		if (l->scene->tree->node.parent != want) {
 			wlr_scene_node_reparent(&l->scene->tree->node, want);

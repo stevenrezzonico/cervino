@@ -1,7 +1,7 @@
 # Cervino
 
 Scripts and configuration that take a fresh Alpine Linux `sys` install on x86_64 to a
-very light Wayland desktop: labwc, a small bar of its own, foot, fuzzel, mako, pipewire, iwd.
+very light Wayland desktop: a small compositor and a small bar of its own, foot, fuzzel, mako, pipewire, iwd.
 No display manager, no elogind, no polkit, no NetworkManager.
 
 The end goal is a distro based on Alpine. For now it is install scripts and an offline installer
@@ -53,7 +53,7 @@ On a fresh Alpine install with the community repository enabled:
 
 1. Edit `config.sh`: login user, keyboard layout, hardware list, Wi-Fi interface, battery name.
 2. As root: `sh install.sh --dry-run` to see what would happen, then `sh install.sh`.
-3. Reboot. Log in on tty1 as the login user. labwc starts; other ttys stay plain shells.
+3. Reboot. Log in on tty1 as the login user. The desktop starts there once `user.sh` has run; other ttys stay plain shells.
 4. As the login user: `sh user.sh`, then log out and in again.
 
 Both scripts are safe to re-run. `install.sh` copies every file it replaces to
@@ -73,9 +73,13 @@ Wi-Fi and Bluetooth: click their icons in the bar. In a terminal: `iwctl station
 | Super+Return | Terminal (foot) |
 | Super+Q | Close window |
 | Super+L | Lock (the screen blinks off for a second, see DECISIONS.md) |
-| Alt+Tab, Alt+Shift+Tab | Window switcher |
+| Alt+Tab, Alt+Shift+Tab | Next, previous window: it comes to the front while Alt is held |
 | Super+Left, Super+Right | Window on the left or right half of the screen |
 | Super+Up | Maximize, and back |
+| Drag a title bar; double click on it | Move the window; maximize, and back |
+| The three buttons of a title bar | Red closes, yellow minimizes (the bar's entry brings the window back), green maximizes |
+| Drag a window's edge or corner | Resize |
+| Super and drag with the left button; with the right button | Move the window from anywhere in it; resize it by the nearest corner |
 | Print | Screenshot of the screen to `~/Pictures` |
 | Shift+Print | Screenshot of a region to `~/Pictures` |
 | Volume up, down, mute | `wpctl` on the default sink, 5% steps, capped at 100% |
@@ -148,7 +152,7 @@ theme/palette.sh     the palette and fonts: the only place a colour is written
 theme/render.sh      renders home/ templates and the window buttons from the palette
 bin/                 usb-mount, battery-watch, wifi-menu, bt-menu, sound-menu, app-menu, theme-toggle, cervino-settings, idle-lock, launcher, appimage-sync, measure.sh, verify.sh
 icons/whitesur.sh    fetches and packs the WhiteSur icon theme (see Icons)
-src/                 cervino-bar.c: the bar and the desktop background, one C program; cervino-apps.c: the application grid; build.sh compiles them
+src/                 cervino-wm.c: the compositor (on wlroots); cervino-bar.c: the bar and the desktop background, one C program; cervino-apps.c: the application grid; build.sh compiles them
 test.sh              self-checks that need no Alpine system
 iso/build.sh         builds the installer ISO (on Alpine; vm/iso.sh runs it in the test VM)
 iso/install          the installer on the ISO, started by setup-cervino
@@ -164,9 +168,9 @@ colours until they are started again.
 ## Checking a machine
 
 - `doas sh bin/measure.sh`: idle memory, process count, disk, largest processes,
-  what fills labwc (its own memory or the graphics driver's), forbidden packages. Run it 60 s after login with nothing open.
+  what fills the compositor (its own memory or the graphics driver's), forbidden packages. Run it 60 s after login with nothing open.
 - `sh bin/verify.sh`: PASS or FAIL for session bus, audio, Wi-Fi, DNS, Bluetooth,
-  brightness, zram, VA-API, and on-demand start of mako, the portal and Xwayland.
+  brightness, zram, VA-API, and on-demand start of mako and the portal.
 
 ### Measured
 
@@ -249,7 +253,7 @@ After `install.sh` on a fresh `sys` install. "Design" names the part of the desi
 | syslog | boot | Alpine base; `usb-mount`, acpid and zzz log through it |
 | networking | boot | Design: Ethernet by busybox udhcpc from `/etc/network/interfaces` |
 | dbus | default | Design: system bus for iwd and BlueZ |
-| seatd | default | Design: seat for labwc without elogind |
+| seatd | default | Design: seat for the compositor without elogind |
 | iwd | default | Design: Wi-Fi |
 | bluetooth | default | Design: BlueZ |
 | tlp | default | Design: power saving (runs once, leaves no process) |
