@@ -6,7 +6,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 
-for f in install.sh user.sh config.sh theme/*.sh bin/* vm/*.sh iso/build.sh iso/install home/.profile system/etc/zzz.d/suspend/*; do
+for f in install.sh user.sh config.sh theme/*.sh icons/*.sh bin/* vm/*.sh iso/build.sh iso/install home/.profile system/etc/zzz.d/suspend/*; do
 	sh -n "$f" || fail "syntax: $f"
 done
 
@@ -19,7 +19,7 @@ sh theme/render.sh "$t/out"
 ! grep -rq '@[a-z][a-z0-9_]*@' "$t/out" || fail "render left a token"
 grep -q "^bg $bg\$" "$t/out/.config/cervino/bar.conf" || fail "render did not apply bg"
 [ "$(find "$t/out/.local/share/themes/Cervino/labwc" -name '*.svg' | wc -l)" -eq 16 ] || fail "button icons"
-grep -q "^icon-theme=Papirus-Dark\$" "$t/out/.config/fuzzel/fuzzel.ini" || fail "icon theme, dark"
+grep -q "^Inherits=WhiteSur-dark," "$t/out/.local/share/icons/Cervino/index.theme" || fail "icon theme, dark"
 
 # Light mode: the mode file switches the palette.
 mkdir -p "$t/home/.config/cervino"
@@ -44,11 +44,13 @@ echo iso >"$c/date"
 echo no >"$c/tap"
 echo on >"$c/dnd"
 echo de >"$c/layout"
+echo nimbus >"$c/font"
 HOME=$t/home XDG_CONFIG_HOME='' sh theme/render.sh "$t/set"
 s=$t/set/.config
 grep -q "^accent FF9500\$" "$s/cervino/bar.conf" || fail "accent: orange, light"
 grep -q "^selection-text=1C1C1Eff\$" "$s/fuzzel/fuzzel.ini" || fail "accent: dark text on orange"
 grep -q "^font_size 13\$" "$s/cervino/bar.conf" || fail "text size: large"
+grep -q "^font Nimbus Sans\$" "$s/cervino/bar.conf" || fail "font: Nimbus Sans"
 grep -q "^time %I:%M %p\$" "$s/cervino/bar.conf" || fail "clock: 12 hours"
 grep -q "^date %Y-%m-%d\$" "$s/cervino/bar.conf" || fail "date: iso"
 grep -q "<tap>no</tap>" "$s/labwc/rc.xml" || fail "touchpad: tap off"

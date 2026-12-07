@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Settings
-Comment=Appearance, bar, lock time, mouse speed
+Comment=Appearance, background, font, bar, lock time, keyboard, mouse
 Exec=cervino-settings
-Icon=org.gnome.Settings
+Icon=cervino-settings
 Categories=Settings;

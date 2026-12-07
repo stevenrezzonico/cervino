@@ -13,8 +13,9 @@ QEMU virtual machine. Differences from the design document are in
 
 | | |
 |---|---|
-| ![Launcher opened from the bar button](docs/screenshots/31-start-menu.png) Launcher, opened from the bar button | ![Settings menu](docs/screenshots/32-settings.png) Settings |
+| ![Launcher](docs/screenshots/31-start-menu.png) Launcher | ![Settings menu](docs/screenshots/32-settings.png) Settings |
 | ![Light mode](docs/screenshots/33-light.png) Light mode | ![Installer: the last question before the disk is erased](docs/screenshots/26-installer-erase.png) Installer |
+| ![Application icons in the file manager](docs/screenshots/36-icons.png) WhiteSur icons | ![Settings with the Nimbus Sans font](docs/screenshots/37-font-nimbus.png) Nimbus Sans, the other font |
 | ![Green accent colour](docs/screenshots/34-accent-green.png) Accent colour, one of six | ![Background picker over a picture background](docs/screenshots/35-background.png) Background picture |
 
 More in [docs/screenshots](docs/screenshots).
@@ -98,7 +99,7 @@ Settings is a menu, with one small file per setting in `~/.config/cervino`:
 | Appearance | dark, light |
 | Accent colour | blue, purple, pink, orange, green, graphite |
 | Background | plain colour, or a PNG or JPEG from `~/Pictures` (scaled to cover the screen) |
-| Text size | small, normal, large |
+| Font, Text size | Inter or Nimbus Sans (like Helvetica); small, normal, large |
 | Bar | top, bottom |
 | Clock, Date | 24 or 12 hours; day/month/year, month/day/year, year-month-day |
 | Lock after, Screen off | 1 minute to 1 hour; 30 seconds to 15 minutes after the lock, or never |
@@ -123,7 +124,7 @@ until logout.
 | PCManFM | files (terminal: `lf`) |
 | mpv | video and audio |
 | imv | images |
-| zathura | PDF |
+| Firefox | PDF (it is the default for PDF files) |
 | Mousepad | text (terminal: `micro`) |
 | Galculator | calculator |
 | htop | processes |
@@ -301,14 +302,21 @@ rights; `~/Applications` marks every one in it as executable, so put only truste
 
 ## Icons
 
-The launcher and the file manager use [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme)
-(GPL-3.0), Alpine's `papirus-icon-theme` package: `Papirus-Dark` in dark mode, `Papirus-Light`
-in light mode. The package is 285 MB on disk, so `install.sh` removes the parts nothing here
-uses and keeps about 91 MB: the 16, 24 and 48 pixel sizes (the icons are SVG and scale), with
-the application icons in the 48 pixel size only. `apk upgrade` of the package brings the
-removed files back; run `install.sh` again to remove them. Adwaita stays installed as the
-fallback.
+The launcher and the file manager use [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme)
+(GPL-3.0, by vinceliuice): `WhiteSur-dark` in dark mode, `WhiteSur-light` in light mode, about
+100 MB. It is not an Alpine package. `icons/whitesur.sh` fetches one pinned commit from GitHub,
+checks it against a checksum and packs it; the ISO carries that archive, so an install from the
+ISO needs no network. `install.sh` on an existing Alpine install downloads it once. The icons
+that carry Apple's logo are left out. Adwaita stays installed as the fallback.
 
-The toolbar arrows of the GTK applications (back, forward, up, go) are this repository's own:
-ten small pictures in `home/.local/share/icons/Cervino`, drawn in the text colour. That
-directory is the icon theme GTK is set to; it takes everything else from Papirus.
+A few pictures are this repository's own, in `home/.local/share/icons/Cervino`, the icon theme
+GTK and the launcher are set to; it takes everything else from WhiteSur:
+
+- the file manager, Settings, the image viewer and the application folder, where WhiteSur
+  imitates Apple's icons, and Micro, which it lacks;
+- the toolbar arrows of the GTK applications (back, forward, up, go), drawn in the text colour.
+
+## Fonts
+
+Inter for the desktop, DejaVu Sans Mono for the terminal. "Font" in Settings switches the
+desktop to Nimbus Sans, a free look-alike of Helvetica (`font-urw-base35`).

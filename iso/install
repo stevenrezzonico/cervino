@@ -300,6 +300,7 @@ install_all() {
 	fi
 
 	in_new sh "$share/install.sh" --chroot
+	rm -f "$mnt$share/prebuilt/whitesur.tar.gz" # unpacked into /usr/share/icons by now
 	# install.sh added a modprobe blacklist (Hyper-V display). The initramfs keeps its own
 	# copy of /etc/modprobe.d, so build it again.
 	for k in "$mnt"/lib/modules/*; do

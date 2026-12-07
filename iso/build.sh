@@ -81,6 +81,11 @@ mkdir -p "$tree/src/prebuilt"
 sh "$src/src/build.sh" "$tree/src/prebuilt/cervino-bar" || { apk del -q .cervino-build; die "cervino-bar did not compile"; }
 apk del -q .cervino-build
 
+# The WhiteSur icons, not an Alpine package: one pinned commit from GitHub, packed
+# (icons/whitesur.sh). install.sh unpacks the archive; iso/install does not copy it to the disk.
+echo "==> fetch WhiteSur icons"
+sh "$src/icons/whitesur.sh" "$tree/src/prebuilt/whitesur.tar.gz" || die "the WhiteSur icons could not be fetched"
+
 # Without etc/.default_boot_services the live system would start no services.
 ovl=$work/ovl
 mkdir -p "$ovl/etc" "$ovl/usr/local/bin"

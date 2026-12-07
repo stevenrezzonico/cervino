@@ -156,20 +156,47 @@ else
 		place "$bar" 755
 	fi
 fi
-# Papirus is 285 MB as packaged. Keep three sizes of the main theme (16, 24 and 48 pixels;
-# they are SVG and scale) with the application icons in one of them, and the dark and light
-# sets. "apk upgrade" of the package brings the rest back: run this script again after it.
+# WhiteSur icons (GPL-3.0) are not an Alpine package. The ISO carries them packed
+# (iso/build.sh); without that icons/whitesur.sh fetches one pinned, checksummed commit
+# from GitHub. Unpacked beside the old tree and then swapped, so a failure changes nothing.
 i=/usr/share/icons
-for d in $i/Conflux $i/ePapirus $i/ePapirus-Dark \
-	$i/Papirus/8x8 $i/Papirus/18x18 $i/Papirus/18x18@2x $i/Papirus/22x22 $i/Papirus/22x22@2x \
-	$i/Papirus/32x32 $i/Papirus/32x32@2x $i/Papirus/42x42 $i/Papirus/64x64 $i/Papirus/64x64@2x \
-	$i/Papirus/84x84 $i/Papirus/96x96 $i/Papirus/128x128 \
-	$i/Papirus/16x16/apps $i/Papirus/24x24/apps \
-	$i/Papirus-Dark/22x22 $i/Papirus-Dark/22x22@2x $i/Papirus-Light/22x22 $i/Papirus-Light/22x22@2x; do
-	[ -e "$d" ] || [ -L "$d" ] || continue
-	echo "remove $d"
-	run rm -rf "$d"
+want=$(sed -n 's|^commit=||p' "$here/icons/whitesur.sh" | cut -c1-40)
+if [ "$(cat $i/WhiteSur/.cervino 2>/dev/null)" != "$want" ]; then
+	pack=$here/prebuilt/whitesur.tar.gz
+	if [ -f "$pack" ]; then
+		echo "install $i/WhiteSur from $pack"
+	elif [ -n "$chroot" ]; then
+		die "no prebuilt/whitesur.tar.gz on the install media and no network to fetch it"
+	elif [ -n "$dry" ]; then
+		echo "would download the WhiteSur icons from GitHub and install them in $i"
+	else
+		echo "download the WhiteSur icons from GitHub; install $i/WhiteSur"
+		pack=$(mktemp)
+		sh "$here/icons/whitesur.sh" "$pack" || { rm -f "$pack"; die "the WhiteSur icons could not be fetched; nothing was changed"; }
+	fi
+	if [ -z "$dry" ]; then
+		rm -rf $i/.cervino-new
+		mkdir -p $i/.cervino-new
+		tar -xzf "$pack" -C $i/.cervino-new || die "$pack did not unpack"
+		[ "$(cat $i/.cervino-new/WhiteSur/.cervino)" = "$want" ] || die "$pack holds another version of the icons"
+		rm -rf $i/WhiteSur $i/WhiteSur-dark $i/WhiteSur-light
+		mv $i/.cervino-new/WhiteSur $i/.cervino-new/WhiteSur-dark $i/.cervino-new/WhiteSur-light $i/
+		rmdir $i/.cervino-new
+		[ -f "$here/prebuilt/whitesur.tar.gz" ] || rm -f "$pack"
+	fi
+fi
+# Packages this repository installed once and no longer uses. Removed on every run, and
+# only now that the icons above are in place: Papirus was the icon theme before them.
+for p in papirus-icon-theme yambar swaybg wlrctl zathura-pdf-mupdf zathura; do
+	apk info -e -q "$p" || continue
+	echo "remove package $p (no longer used)"
+	run apk del -q "$p" || echo "warning: $p is still needed by another package; left installed"
 done
+rm_old=$i/Conflux
+if [ -e "$rm_old" ] || [ -L "$rm_old" ]; then
+	echo "remove $rm_old"
+	run rm -rf "$rm_old"
+fi
 [ -n "$dry" ] || udevadm control --reload 2>/dev/null || true # no udevd running yet: rules load at boot
 
 # Lid: the stock acpid handler suspends on lid close only on battery.

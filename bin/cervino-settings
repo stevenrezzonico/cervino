@@ -39,6 +39,8 @@ Pink${tab}pink
 Orange${tab}orange
 Green${tab}green
 Graphite${tab}graphite"
+fonts="Inter${tab}inter
+Nimbus Sans (like Helvetica)${tab}nimbus"
 sizes="Small${tab}small
 Normal${tab}normal
 Large${tab}large"
@@ -82,6 +84,7 @@ action=$(pick Settings <<EOF
 Appearance: $mode	mode
 Accent colour: $(echo "$accents" | label accent blue)	accent
 Background: $background	wallpaper
+Font: $(echo "$fonts" | label font inter)	font
 Text size: $(echo "$sizes" | label size normal)	size
 Bar: $bar	bar
 Clock: $(on clock "12 hours" "24 hours")	clock
@@ -104,6 +107,7 @@ case $action in
 mode) exec theme-toggle ;;
 bar) exec theme-toggle bar ;;
 accent) echo "$accents" | choose "Accent colour" accent blue || exit 0 ;;
+font) echo "$fonts" | choose Font font inter || exit 0 ;;
 size) echo "$sizes" | choose "Text size" size normal || exit 0 ;;
 date) echo "$dates" | choose Date date dmy || exit 0 ;;
 pointer) echo "$speeds" | choose "Mouse speed" pointer 0 || exit 0 ;;

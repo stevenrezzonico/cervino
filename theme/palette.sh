@@ -13,7 +13,7 @@ critical=FF453A
 
 on_accent=FFFFFF  # text on the accent colour (selected rows)
 gtk_dark=1        # GTK applications: 1 dark, 0 light
-icon_theme=Papirus-Dark  # Papirus with small icons drawn for a dark, or light, background
+icon_theme=WhiteSur-dark  # WhiteSur with small icons drawn for a dark, or light, background
 term_bg=$bg       # terminal background: the desktop colour when dark, white when light
 
 # Settings (bin/cervino-settings, bin/theme-toggle) write these files and run user.sh again.
@@ -34,7 +34,7 @@ if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
 	critical=FF3B30
 	gtk_dark=0
 	term_bg=FFFFFF
-	icon_theme=Papirus-Light
+	icon_theme=WhiteSur-light
 fi
 # "Accent colour": a dark and a light value per name; blue is set above. Orange and green
 # are too bright for white text, so selected rows get dark text on them.
@@ -49,6 +49,8 @@ graphite) _accent 8E8E93 6E6E73 ;;
 esac
 
 font_ui=Inter
+# "Font": Nimbus Sans is a free Helvetica look-alike (font-urw-base35).
+[ "$(cat "$_conf/font" 2>/dev/null)" != nimbus ] || font_ui="Nimbus Sans"
 font_ui_size=11
 font_mono="DejaVu Sans Mono"
 font_mono_size=11
