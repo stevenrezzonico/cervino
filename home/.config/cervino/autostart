@@ -3,6 +3,9 @@
 # Exactly these resident processes and nothing else. mako and the portal are
 # D-Bus activated; do not add them here.
 
+# What D-Bus starts on demand (mako, the portal) must find the compositor.
+dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+
 pipewire &
 wireplumber &
 pipewire-pulse &

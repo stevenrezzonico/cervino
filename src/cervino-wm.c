@@ -695,6 +695,11 @@ static void view_map(struct wl_listener *listener, void *data)
 				y = parent->y + (parent->h - v->h) / 2;
 			}
 	}
+	/* inside the free part of the screen where it fits: not under the bar */
+	if (x + frame.width > area.x + area.width)
+		x = area.x + area.width - frame.width;
+	if (y + frame.height > area.y + area.height)
+		y = area.y + area.height - frame.height;
 	view_move(v, x < area.x ? area.x : x, y < area.y ? area.y : y);
 	wl_list_insert(&views, &v->link);
 	wlr_scene_node_set_enabled(&v->frame->node, true);

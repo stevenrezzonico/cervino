@@ -103,7 +103,9 @@ named the distro Cervino on 4 December 2026.
 
 - **Super+L may leave the desktop readable.** In the VM, after `swaylock -f` starts from the key binding,
   the old frame stays on screen until the next key press or repaint. Input is locked; the content is
-  readable. Seen with labwc's GLES2 renderer on llvmpipe over virtio-gpu, and the same with `cervino-wm`; with `WLR_RENDERER=pixman` the
+  readable. Seen with labwc's GLES2 renderer on llvmpipe over virtio-gpu. With `cervino-wm` (7 December 2026) the VM's screen after Super+L was
+  black with a strip in the lock screen's colour until the next key press: the desktop was not readable, the lock screen not fully drawn.
+  After the lock program was killed the screen kept the lock screen's last frame, input stayed dead, and a new `swaylock` unlocked it. With labwc and with `WLR_RENDERER=pixman` the
   screen is covered at once. A real GPU also uses the GLES2 renderer, with a different driver under it, so
   it is not known whether real hardware reproduces this. It must be checked on the laptop (first item of
   the manual checklist in the README).

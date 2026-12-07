@@ -14,8 +14,9 @@ bar) file=bar other=top ;;
 apply) file= ;;
 *) echo "usage: theme-toggle [bar|apply]" >&2; exit 2 ;;
 esac
-# The file holds the non-default value, or does not exist.
-if [ -z "$file" ]; then :; elif [ -f "$conf/$file" ]; then rm "$conf/$file"; else echo "$other" >"$conf/$file"; fi
+# The file holds the non-default value, or does not exist. An older install may hold what
+# is the default now (light, bottom): that counts as the default.
+if [ -z "$file" ]; then :; elif [ "$(cat "$conf/$file" 2>/dev/null)" = "$other" ]; then rm "$conf/$file"; else echo "$other" >"$conf/$file"; fi
 
 # shortcut: user.sh keeps a backup of the replaced files on every switch, in
 # ~/.cervino-backup. Give user.sh a no-backup option if that directory grows too large.
