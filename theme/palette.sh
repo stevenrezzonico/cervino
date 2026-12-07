@@ -22,7 +22,7 @@ bar_location=bottom  # or top
 [ "$(cat "$_conf/bar" 2>/dev/null)" != top ] || bar_location=top
 pointer_speed=0   # -1 slowest to 1 fastest
 case $(cat "$_conf/pointer" 2>/dev/null) in -1) pointer_speed=-1 ;; -0.5) pointer_speed=-0.5 ;; 0.5) pointer_speed=0.5 ;; 1) pointer_speed=1 ;; esac
-if [ "$(cat "$_conf/mode" 2>/dev/null)" = light ]; then
+if [ "$(cat "$_conf/mode" 2>/dev/null)" != dark ]; then
 	bg=E5E5EA
 	surface=F5F5F7
 	border=D1D1D6

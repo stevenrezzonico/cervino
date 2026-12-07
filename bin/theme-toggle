@@ -9,7 +9,7 @@ src=$(cat "$conf/source") || { notify-send "Theme" "Run user.sh once first."; ex
 # "theme-toggle bar" moves the bar between the top and the bottom edge instead.
 # "theme-toggle apply" switches nothing: it puts changed settings into effect.
 case ${1:-mode} in
-mode) file=mode other=light ;;
+mode) file=mode other=dark ;;
 bar) file=bar other=top ;;
 apply) file= ;;
 *) echo "usage: theme-toggle [bar|apply]" >&2; exit 2 ;;

@@ -102,7 +102,7 @@ Settings is a menu, with one small file per setting in `~/.config/cervino`:
 
 | Row | Choices |
 |---|---|
-| Appearance | dark, light |
+| Appearance | light, dark |
 | Accent colour | blue, purple, pink, orange, green, graphite |
 | Background | plain colour, or a PNG or JPEG from `~/Pictures` (scaled to cover the screen) |
 | Font, Text size | Inter or Nimbus Sans (like Helvetica); small, normal, large |

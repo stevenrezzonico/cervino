@@ -20,7 +20,10 @@ sh theme/render.sh "$t/out"
 grep -q "^bg $bg\$" "$t/out/.config/cervino/bar.conf" || fail "render did not apply bg"
 grep -q "^close $critical\$" "$t/out/.config/cervino/wm.conf" || fail "title bar: close button colour"
 grep -q "^bind W-l swaylock -f " "$t/out/.config/cervino/wm.conf" || fail "the lock key"
-grep -q "^Inherits=WhiteSur-dark," "$t/out/.local/share/icons/Cervino/index.theme" || fail "icon theme, dark"
+grep -q "^Inherits=WhiteSur-light," "$t/out/.local/share/icons/Cervino/index.theme" || fail "icon theme: light is the default"
+mkdir -p "$t/dark/.config/cervino" && echo dark >"$t/dark/.config/cervino/mode"
+HOME=$t/dark XDG_CONFIG_HOME='' sh theme/render.sh "$t/darkout"
+grep -q "^bg 1C1C1E$" "$t/darkout/.config/cervino/bar.conf" || fail "dark mode did not apply"
 
 # Light mode: the mode file switches the palette.
 mkdir -p "$t/home/.config/cervino"
