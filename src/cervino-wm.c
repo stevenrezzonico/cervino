@@ -1362,6 +1362,13 @@ static void cursor_button(struct wl_listener *listener, void *data)
 	bool super = k && (wlr_keyboard_get_modifiers(k) & MOD_MASK) == WLR_MODIFIER_LOGO;
 	if (v && !locked)
 		view_focus(v);
+	/* A click outside a menu that holds the keyboard (the launcher, the desktop menu) closes
+	 * it; the click then does what it would have done without the menu. */
+	if (keyboard_layer && !locked && keyboard_layer->surface->current.keyboard_interactive ==
+			ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE &&
+			!(surface && (wlr_surface_get_root_surface(surface) == keyboard_layer->surface->surface ||
+			wlr_xdg_popup_try_from_wlr_surface(surface))))
+		wlr_layer_surface_v1_destroy(keyboard_layer->surface);
 	/* A click on a menu that takes keys when asked (not the bar) gives it the keyboard. */
 	struct wlr_layer_surface_v1 *ls = surface ? wlr_layer_surface_v1_try_from_wlr_surface(surface) : NULL;
 	if (ls && ls->current.keyboard_interactive && !locked) {
@@ -1380,6 +1387,13 @@ static void cursor_button(struct wl_listener *listener, void *data)
 		return;
 	}
 	if (part == PART_NONE && !v && e->button == BTN_RIGHT && cfg.menu[0] && !locked) {
+		/* where the menu should open: the pointer in the free part of its screen (a menu's
+		 * margins count from there, not from under the bar), and that part's size */
+		struct output *o = output_at(cursor->x, cursor->y);
+		struct wlr_box b = o ? o->usable : (struct wlr_box){0};
+		char at[64];
+		snprintf(at, sizeof at, "%d %d %d %d", (int)cursor->x - b.x, (int)cursor->y - b.y, b.width, b.height);
+		setenv("CERVINO_POINTER", at, 1);
 		spawn(cfg.menu);
 		return;
 	}
